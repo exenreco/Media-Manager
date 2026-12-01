@@ -807,6 +807,16 @@ fn App() -> Element {
                         {updates_panel}
                         DesktopProSettings {}
                         if cfg!(any(target_os = "android", target_os = "ios")) {ads::AdPreferences {}}
+                        hr { class:"desktop-pro-divider" }
+                        section { class:"settings-group", h2 {"Privacy Policy"}
+                            p { class:"hint", "Learn how Media Manager handles your library, connected services, advertising, and privacy choices." }
+                            a { href:"https://www.exenreco.com/2026/10/media-manager-privacy-policy", target:"_blank", rel:"noopener noreferrer", "Read Privacy Policy" }
+                        }
+                        hr { class:"desktop-pro-divider" }
+                        section { class:"settings-group", h2 {"Terms & conditions"}
+                            p { class:"hint", "Review the terms for using Media Manager, including library operations, third-party services, and purchases." }
+                            a { href:"https://www.exenreco.com/2026/12/media-manager-terms-conditions", target:"_blank", rel:"noopener noreferrer", "Read Terms & conditions" }
+                        }
                         p {class:"status",role:"status","{message}"}
                     }
                 }
