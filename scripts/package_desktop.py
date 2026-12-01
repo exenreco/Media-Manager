@@ -31,6 +31,13 @@ def main():
     if args.require_windows_signature and args.platform != 'windows':
         parser.error('--require-windows-signature is only valid for Windows')
     if args.platform == 'windows':
+        loader = args.binaries / 'WebView2Loader.dll'
+        if not loader.is_file():
+            candidates = sorted(args.binaries.glob('build/webview2-com-sys-*/out/x64/WebView2Loader.dll'))
+            if not candidates:
+                raise SystemExit('WebView2Loader.dll is missing from the Windows build')
+            loader = candidates[-1]
+        shutil.copy2(loader, root / 'WebView2Loader.dll')
         if args.require_windows_signature:
             subprocess.run(['pwsh', '-NoProfile', '-File', 'scripts/verify_windows_signatures.ps1', '-Binaries', str(args.binaries)], check=True)
         (root / 'WINDOWS-SIGNING.txt').write_text(
@@ -62,6 +69,23 @@ def main():
     shutil.copy2(server_source, root / ('media-manager-server' + suffix))
     for document in ['README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md']:
         shutil.copy2(document, root / document)
+    if args.platform == 'windows':
+        from html.parser import HTMLParser
+        class TermsText(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.in_main = False
+                self.parts = []
+            def handle_starttag(self, tag, attrs):
+                if tag == 'main': self.in_main = True
+                if self.in_main and tag in ('h1', 'h2', 'p', 'footer'): self.parts.append('\n\n')
+            def handle_endtag(self, tag):
+                if tag == 'main': self.in_main = False
+            def handle_data(self, data):
+                if self.in_main: self.parts.append(data)
+        terms = TermsText()
+        terms.feed(Path('docs/terms-conditions.html').read_text(encoding='utf-8'))
+        (root / 'TERMS.txt').write_text(''.join(terms.parts).strip() + '\n', encoding='utf-8-sig')
     if args.platform == 'linux':
         archive = args.out / (name + '.tar.gz')
         with tarfile.open(archive, 'w:gz') as target:
