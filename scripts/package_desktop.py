@@ -37,6 +37,14 @@ def main():
             'Both executables have verified, timestamped Authenticode signatures.\n' if args.require_windows_signature else
             'Unsigned preview: these executables do not have publisher-verified Authenticode signatures.\n')
         binary = app_source.read_bytes()
+        if b'webview2loader.dll' in binary.lower():
+            loader = args.binaries / 'WebView2Loader.dll'
+            if not loader.is_file():
+                candidates = sorted(args.binaries.glob('build/webview2-com-sys-*/out/x64/WebView2Loader.dll'))
+                if not candidates:
+                    raise SystemExit('WebView2Loader.dll is missing from the Windows build')
+                loader = candidates[-1]
+            shutil.copy2(loader, root / 'WebView2Loader.dll')
         pe_offset = struct.unpack_from('<I', binary, 0x3c)[0]
         subsystem = struct.unpack_from('<H', binary, pe_offset + 92)[0]
         if subsystem != 2:
@@ -62,6 +70,23 @@ def main():
     shutil.copy2(server_source, root / ('media-manager-server' + suffix))
     for document in ['README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md']:
         shutil.copy2(document, root / document)
+    if args.platform == 'windows':
+        from html.parser import HTMLParser
+        class TermsText(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.in_main = False
+                self.parts = []
+            def handle_starttag(self, tag, attrs):
+                if tag == 'main': self.in_main = True
+                if self.in_main and tag in ('h1', 'h2', 'p', 'footer'): self.parts.append('\n\n')
+            def handle_endtag(self, tag):
+                if tag == 'main': self.in_main = False
+            def handle_data(self, data):
+                if self.in_main: self.parts.append(data)
+        terms = TermsText()
+        terms.feed(Path('docs/terms-conditions.html').read_text(encoding='utf-8'))
+        (root / 'TERMS.txt').write_text(''.join(terms.parts).strip() + '\n', encoding='utf-8-sig')
     if args.platform == 'linux':
         archive = args.out / (name + '.tar.gz')
         with tarfile.open(archive, 'w:gz') as target:

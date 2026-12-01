@@ -25,8 +25,10 @@ class WindowsDistributionTests(unittest.TestCase):
         struct.pack_into('<I', executable, 60, 64)
         executable[64:68] = b'PE\0\0'
         struct.pack_into('<H', executable, 156, 2)
+        executable[180:198] = b'WebView2Loader.dll'
         for name in ['tv-manager-app.exe', 'tv-manager-server.exe']:
             (binaries / name).write_bytes(executable)
+        (binaries / 'WebView2Loader.dll').write_bytes(b'test loader')
         arguments = ['package', '--platform', 'windows', '--arch', 'x86_64',
                      '--version', '0.1.3', '--binaries', str(binaries), '--out', str(folder / 'dist')]
         if signed:
@@ -42,6 +44,9 @@ class WindowsDistributionTests(unittest.TestCase):
             with zipfile.ZipFile(archive) as content:
                 status = next(n for n in content.namelist() if n.endswith('/WINDOWS-SIGNING.txt'))
                 self.assertIn(b'Unsigned preview', content.read(status))
+                self.assertTrue(any(n.endswith('/WebView2Loader.dll') for n in content.namelist()))
+                terms = next(n for n in content.namelist() if n.endswith('/TERMS.txt'))
+                self.assertIn(b'Terms & Conditions', content.read(terms))
             checksum = archive.with_name(archive.name + '.sha256').read_text().split()[0]
             self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), checksum)
 

@@ -16,7 +16,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir={#OutputDir}
 OutputBaseFilename={#OutputName}
-LicenseFile={#SourceDir}\LICENSE
+LicenseFile={#SourceDir}\TERMS.txt
 UninstallDisplayIcon={app}\Media-Manager.exe
 Compression=lzma2
 SolidCompression=yes
@@ -26,6 +26,7 @@ RestartApplications=no
 
 [Tasks]
 Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
+Name: startup; Description: "Start Media Manager when I sign in to Windows"; Flags: unchecked
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -35,6 +36,7 @@ Source: "{#WebViewBootstrapper}"; DestName: "MicrosoftEdgeWebview2Setup.exe"; Fl
 Name: "{group}\Media Manager"; Filename: "{app}\Media-Manager.exe"
 Name: "{group}\Uninstall Media Manager"; Filename: "{uninstallexe}"
 Name: "{userdesktop}\Media Manager"; Filename: "{app}\Media-Manager.exe"; Tasks: desktopicon
+Name: "{userstartup}\Media Manager"; Filename: "{app}\Media-Manager.exe"; WorkingDir: "{app}"; Tasks: startup
 
 [Run]
 Filename: "{app}\Media-Manager.exe"; Description: "Launch Media Manager"; Flags: nowait postinstall skipifsilent
