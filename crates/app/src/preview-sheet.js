@@ -55,7 +55,7 @@
   const viewport = () => main.style.setProperty('--preview-viewport', `${window.visualViewport?.height || innerHeight}px`);
   const reconcile = () => {
     const nextCompact = main.classList.contains('mobile-app') || compactQuery.matches;
-    const wanted = main.dataset.mediaSelected === 'true' && ['preview','inspector','posters'].includes(main.dataset.view);
+    const wanted = main.dataset.utilitySidebar === 'true' || (main.dataset.mediaSelected === 'true' && ['preview','inspector','posters'].includes(main.dataset.view));
     viewport();
     const changedMode = compact !== nextCompact;
     compact = nextCompact;
@@ -114,7 +114,7 @@
     listen(target, 'lostpointercapture', finish);
   }
   const observer = new MutationObserver(reconcile);
-  observer.observe(main, {attributes:true, attributeFilter:['data-media-selected','data-view','class']});
+  observer.observe(main, {attributes:true, attributeFilter:['data-media-selected','data-utility-sidebar','data-view','class']});
   listen(compactQuery, 'change', reconcile); listen(window, 'resize', reconcile);
   if (window.visualViewport) listen(window.visualViewport, 'resize', viewport);
   window.mediaManagerPreviewSheet = {dismiss, cleanup:() => {
