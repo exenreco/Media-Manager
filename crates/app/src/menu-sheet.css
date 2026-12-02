@@ -68,3 +68,16 @@ main[data-menu-sheet] .layout>:is(.welcome-panel,.left-panel,.center-column,.art
 main[data-menu-sheet-state=closing] .layout>:is(.welcome-panel,.left-panel,.center-column,.artwork-panel,.health-panel,.settings-panel){transform:none;border-radius:0;filter:none}
 .sheet-surface button{-webkit-tap-highlight-color:transparent}
 @media(prefers-reduced-motion:reduce){.menu-sheet::backdrop,main .layout>:is(.welcome-panel,.left-panel,.center-column,.artwork-panel,.health-panel,.settings-panel){transition:none!important}}
+
+/* Artwork download controls use a side drawer on wide layouts and the shared
+   preview-style sheet on small screens. */
+@media(min-width:761px){
+ #artwork-download-dialog:not([data-sheet=true]){inset:46px 0 0 auto;margin:0;width:min(380px,90vw);height:calc(100dvh - 46px);max-height:none;border-radius:0;border-width:0 0 0 1px;animation:panel-in .28s ease both}
+ #artwork-download-dialog::backdrop{background:transparent;backdrop-filter:none}
+}
+.controls .artwork-download-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;padding:7px;border:0;background:transparent;color:var(--text);cursor:pointer}
+.controls .artwork-download-icon:hover{background:#ffffff12;border-radius:6px}
+main.mobile-app .mobile-dock{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+.artwork-download-options .apply-actions{margin-top:18px}
+.notification-clear{display:inline-flex;align-items:center;gap:8px}
+@media(max-width:760px){.titlebar-drag{flex:1 1 0}.titlebar-media-toggle{margin-left:2px;margin-right:2px}.titlebar-media-toggle button{padding:5px 5px}.walkthrough-replay{flex-shrink:0}}

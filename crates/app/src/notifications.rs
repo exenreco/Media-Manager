@@ -1,4 +1,14 @@
 //! Best-effort desktop delivery: notification failures never change rename results.
+pub fn record(history: &mut Vec<String>, message: String) {
+    if message.trim().is_empty() || history.last() == Some(&message) {
+        return;
+    }
+    history.push(message);
+    if history.len() > 100 {
+        history.remove(0);
+    }
+}
+
 #[cfg(windows)]
 const APP_ID: &str = "MediaManager.Desktop";
 
@@ -49,6 +59,17 @@ pub fn completed(body: String) {
 
 #[cfg(all(test, not(any(target_os = "android", target_os = "ios"))))]
 mod tests {
+    #[test]
+    fn history_deduplicates_and_limits_entries() {
+        let mut entries = Vec::new();
+        super::record(&mut entries, String::new());
+        super::record(&mut entries, "Restored".into());
+        super::record(&mut entries, "Restored".into());
+        assert_eq!(entries, ["Restored"]);
+        for i in 0..100 { super::record(&mut entries, i.to_string()); }
+        assert_eq!(entries.len(), 100);
+        assert_eq!(entries.first().unwrap(), "0");
+    }
     #[test]
     #[ignore = "sends a real system notification; run in an interactive desktop session"]
     fn desktop_notification_smoke() {
