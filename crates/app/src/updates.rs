@@ -62,7 +62,7 @@ pub struct Available {
 #[derive(Clone, Copy, PartialEq)]
 pub struct Updater {
     preferences: Signal<Preferences>,
-    status: Signal<String>,
+    pub(crate) status: Signal<String>,
     available: Signal<Option<Available>>,
     downloaded: Signal<Option<PathBuf>>,
     working: Signal<bool>,
