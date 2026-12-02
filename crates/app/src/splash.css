@@ -10,4 +10,13 @@ html,body,#main{margin:0;width:100%;height:100%;background:transparent!important
 .splash-progress-fill{height:100%;border-radius:inherit;background:#60d8ba;transition:width 120ms ease-out}
 .splash-progress-status{margin-top:1.8%;color:#eff4f8;font-size:clamp(7px,1.25vw,12px);line-height:1.4;white-space:nowrap}
 .splash-skip:disabled{opacity:.5;cursor:wait}
+.mobile-splash{background:#000;color:#f2f2f2;padding:max(24px,env(safe-area-inset-top,0px)) 24px max(24px,env(safe-area-inset-bottom,0px));box-sizing:border-box}
+.mobile-splash .splash-artwork{width:min(100%,360px);aspect-ratio:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
+.mobile-splash .splash-artwork img{width:140px;height:140px;object-fit:contain}
+.mobile-splash .splash-app-name{font-size:26px;line-height:1.3;font-weight:600;margin:24px 0 8px}
+.mobile-splash .splash-app-version{font-size:14px;line-height:1.5;color:#999;margin:0}
+.mobile-splash .splash-loading{position:static;width:220px;max-width:100%;height:auto;padding:0;margin-top:36px;background:transparent}
+.mobile-splash .splash-progress{height:4px;background:#282828}
+.mobile-splash .splash-progress-status{font-size:13px;margin-top:12px;color:#aaa;white-space:normal}
+.mobile-splash .splash-skip{bottom:max(24px,env(safe-area-inset-bottom,0px));right:24px;background:#191919;color:#eee;border-color:#444}
 @media(prefers-reduced-motion:reduce){.splash-progress-fill{transition:none}}

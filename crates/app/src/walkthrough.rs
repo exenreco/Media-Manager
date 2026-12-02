@@ -2,11 +2,15 @@ use dioxus::prelude::*;
 
 // page, target selector, heading, explanation. Only real, visible controls are highlighted.
 const STEPS: &[(&str, &str, &str, &str)] = &[
+    ("welcome", "button[aria-label='Notifications']", "Notifications", "The bell opens your notification history. Review app messages here and clear them when you are finished."),
+    ("welcome", "button[aria-label='Replay walkthrough']", "Help and walkthrough", "Use the question mark to replay this guide from the beginning whenever you need help."),
+    ("welcome", ".desktop-rail [data-tour=welcome], .dock-bar [data-tour=welcome]", "Get Started", "Connect a local folder or pair with your desktop library from Get Started."),
+    ("settings", ".desktop-rail [data-tour=settings], .dock-more", "Settings", "The gear opens Settings, including rename history, updates, and advertising preferences. On mobile, find Settings under More tools."),
     ("welcome", ".titlebar-media-toggle", "TV shows or movies", "Choose the type of media you want to organize. Click the highlighted toggle to continue, or use Next."),
     ("welcome", ".connection-tabs", "Choose a connection", "Local uses a folder on this device. Remote connects to your desktop library. Select this control to continue the tour; connection settings stay unchanged."),
     ("welcome", "input[placeholder='Select a folder or enter its absolute path']", "Your media folder", "This field holds your local library location. In normal use, enter a folder path here. The guide does not change your library."),
     ("welcome", "[data-tour=browse-folder]", "Browse for a folder", "Use Browse folders to choose your media folder. During the guide, clicking this highlighted button continues without opening the picker."),
-    ("welcome", ".mobile-provider-trigger, .api-group select", "Metadata provider", "Choose where show or movie details come from. Some providers require an API key. Clicking here continues without changing your provider."),
+    ("welcome", "button[aria-label='API settings']", "Metadata provider", "The API icon opens your metadata provider settings. Some providers require an API key. Clicking here continues without changing your provider."),
     ("welcome", ".welcome-continue", "Open your workspace", "After connecting your library, this button opens Details. Click it now to visit the Details page in the guide."),
     ("naming", ".desktop-rail [data-tour=naming], .dock-bar [data-tour=naming]", "Details navigation", "Use this pencil icon to open Details and configure your titles and naming options."),
     ("naming", "#library-settings input[placeholder='Enter a title']", "Find a title", "Enter the show or movie title here, then review the provider match. The tour leaves your existing title unchanged."),
@@ -29,15 +33,10 @@ const STEPS: &[(&str, &str, &str, &str)] = &[
     ("settings", ".pro-actions button, .billing-buy", "One-time upgrade", "This is the purchase button for the upgrade available on your platform. Clicking it during the guide never starts a purchase."),
     ("settings", ".pro-actions button:nth-child(2), .billing-restore", "Restore a purchase", "Use Restore to check the current store account for an existing purchase. The guide does not contact the store or change ownership."),
     ("settings", ".billing-actions ~ button, .ad-rewarded", "Ad preferences", "On mobile, this button offers an ad for a temporary ad-free period. Clicking it in the guide does not show an ad."),
-    ("settings", ".walkthrough-replay", "Replay from any page", "Use this question mark anytime to restart the interactive guide at your current page. Finish returns you to the page where you started."),
 ];
 
-pub fn page_index(page: &str) -> usize {
-    STEPS.iter().position(|s| s.0 == page).unwrap_or(0)
-}
-
 fn marker() -> anyhow::Result<std::path::PathBuf> {
-    Ok(crate::session::path()?.with_file_name("walkthrough-v1"))
+    Ok(crate::session::path()?.with_file_name("walkthrough-v2"))
 }
 
 fn completed() -> bool {
