@@ -173,6 +173,8 @@ pub fn Splash(
     oncontinue: EventHandler<()>,
 ) -> Element {
     let progress = progress.min(100);
+    let mobile = cfg!(any(target_os = "android", target_os = "ios"));
+    let version = env!("CARGO_PKG_VERSION");
     let status = match progress {
         0..=69 => "Loading saved workspace…",
         70..=99 => "Preparing artwork…",
@@ -180,10 +182,14 @@ pub fn Splash(
     };
     rsx! {
         style { "{SPLASH_CSS}" }
-        div { class: "splash-stage",
+        div { class: if mobile { "splash-stage mobile-splash" } else { "splash-stage" },
             div { class: "splash-artwork",
-                img { src: splash_uri(), alt: "Media Manager — Your library. In perfect order.", draggable: "false",
+                img { src: if mobile { icon_uri() } else { splash_uri() }, alt: "Media Manager — Your library. In perfect order.", draggable: "false",
                     onload: move |_| onartworkready.call(()), onerror: move |_| onartworkready.call(()) }
+                if mobile {
+                    h1 { class:"splash-app-name", "Media Manager" }
+                    p { class:"splash-app-version", "Version {version}" }
+                }
                 div { class: "splash-loading",
                     div { class: "splash-progress", role: "progressbar", "aria-label": "Starting Media Manager",
                         "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": progress.to_string(), "aria-valuetext": status,

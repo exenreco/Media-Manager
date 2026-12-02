@@ -19,6 +19,11 @@ pub fn PosterInspector(
 ) -> Element {
     let mut replace = use_signal(|| false);
     let mut status = use_signal(String::new);
+    let mut history = use_context::<Signal<Vec<crate::notifications::Entry>>>();
+    use_effect(move || {
+        let current = status();
+        if !current.trim().is_empty() { crate::notifications::record(&mut history.write(), current); }
+    });
     use_effect(move || {
         let _ = selection();
         replace.set(false);
