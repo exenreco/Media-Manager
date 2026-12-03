@@ -102,6 +102,13 @@ jobs:
           cd "$(dirname "$project")"
           bash ./gradlew testDebugUnitTest --no-daemon
           test -n "$(find . -name 'TEST-dev.dioxus.main.PlayPurchaseSignatureTest.xml' -type f | head -n 1)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.artifact }}
+          path: target/mobile-validation/android/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Enable KVM for this disposable CI runner
         if: matrix.target == 'x86_64-linux-android'
         run: |
@@ -142,13 +149,6 @@ jobs:
             python3 scripts/android_window_smoke.py --adb "$ANDROID_HOME/platform-tools/adb" --evidence target/mobile-validation/android/tablet/window
             python3 scripts/android_playback_smoke.py --adb "$ANDROID_HOME/platform-tools/adb" --inline --codec h264 --evidence target/mobile-validation/android/tablet/h264-inline
             python3 scripts/android_playback_smoke.py --adb "$ANDROID_HOME/platform-tools/adb" --codec h264 --cycles 3 --evidence target/mobile-validation/android/tablet/h264-popup
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ${{ matrix.artifact }}
-          path: target/mobile-validation/android/
-          if-no-files-found: warn
-          retention-days: 14
 
   ios:
     if: (github.event_name == 'push' && !startsWith(github.ref_name, 'codex/mobile-validation-android-')) || inputs.platform == 'both' || inputs.platform == 'ios'
