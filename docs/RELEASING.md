@@ -31,8 +31,15 @@ The workflow publishes no signing secrets and does not force-push or move tags.
 | Linux x64 TAR.GZ | ubuntu-24.04 / x64 | Portable binaries; GTK/WebKitGTK runtime required |
 | Linux x64 DEB | ubuntu-24.04 / x64 | Native dependencies discovered by dpkg-shlibdeps; installs launcher, icon and server |
 | Linux x64 Flatpak | ubuntu-24.04 / GNOME 49 | Managed GTK/WebKitGTK runtime; startup checked under Xvfb |
-| Android ARM64 APK | ubuntu-24.04 / aarch64-linux-android | Debug-signed preview, Google test ads |
+| Android ARM64 APK / AAB | ubuntu-24.04 / aarch64-linux-android | Unsigned CI output with production ads; sign locally with the existing upload key before publishing |
 | iOS ARM64 Simulator ZIP | macos-15 / aarch64-apple-ios-sim | Simulator only, ad-hoc signed, Google test ads |
+
+For a stable release, wait for every required platform job and signed updater
+metadata to finish. Sign and verify the Android APK/AAB locally, upload the signed
+packages and matching checksums, and remove their unsigned staging copies. Check
+the updater manifest signature against the public key bundled with the app and
+confirm its package hashes match the release assets. Then mark the staging release
+as stable/latest. Do not move a published tag to change documentation or packaging.
 
 Dioxus CLI 0.7.10 is downloaded from its official release and its archive hash
 is checked against that release's checksum file. Rust dependencies use Cargo.lock.

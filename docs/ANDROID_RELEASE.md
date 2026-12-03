@@ -1,6 +1,6 @@
-## Current Android hotfix: 1.0.3 (1000012)
+## Current Android release: 1.0.5 (1000014)
 
-The current ARM64 rebuild uses version code **1000012** and includes the shared interactive walkthrough and latest app features. The release workflow builds APK/AAB files and matching native symbols. CI outputs are unsigned; use the existing private upload/signing key locally before installation or Play upload. See [Android window/preview hotfix validation](ANDROID_WINDOW_HOTFIX.md) for the exact production run, remaining SDK warning and device acceptance limits. Older build records below describe historical artifacts.
+The current ARM64 release uses version code **1000014** and includes the shared sidebar, updated connection form and walkthrough, branded black mobile splash, notification history, and inline adaptive banner ads. The release workflow builds unsigned APK/AAB files and matching native symbols. Published 1.0.5 APK/AAB assets are signed locally with the existing private upload key. Physical-device acceptance remains outstanding. Older build records below describe historical artifacts.
 
 # Android Play upload builds
 
@@ -9,7 +9,7 @@ ARM64 application payload. `MEDIA_MANAGER_PLAY_BUNDLE=true` configures a release
 build with debugging disabled and CI signing disabled. Private upload signing
 happens locally after download; CI never receives the private key.
 
-The current upload version is `1.0.0-beta.3`, version code `1000003`. Increment
+The current upload version is `1.0.5`, version code `1000014`. Increment
 the Play version code in `android/kotlin-toolchain.init.gradle` before a subsequent
 Play upload, and keep its version name and workflow filenames aligned with Cargo.
 

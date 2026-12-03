@@ -53,7 +53,7 @@ limitations remain listed below; a stable version does not replace device testin
 | Windows x64 | Setup EXE and portable ZIP | Setup installs WebView2 if missing; publisher signing depends on release configuration |
 | macOS Apple Silicon / Intel | PKG installer and portable ZIP | Ad-hoc signed app; installer is not Developer ID signed or notarized |
 | Linux x64 | DEB, Flatpak with managed runtime, or TAR.GZ | DEB targets Ubuntu 24.04+ compatible systems; Flatpak supplies GTK/WebKitGTK |
-| Android ARM64 | Unsigned APK and Play upload AAB | Release APK uses production ads; server-verified ad removal; physical-device acceptance pending |
+| Android ARM64 | Signed APK and Play upload AAB | Release APK uses production ads; server-verified ad removal; physical-device acceptance pending |
 | iOS ARM64 Simulator | Simulator app ZIP | For Xcode Simulator, not an installable iPhone IPA; App Store build is submitted separately |
 
 The tag-triggered [release workflow](.github/workflows/release.yml) builds each
