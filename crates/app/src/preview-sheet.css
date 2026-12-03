@@ -13,6 +13,7 @@ main[data-sheet-mode=true] .layout>.preview-sheet{
  transition:transform .58s cubic-bezier(.18,.95,.25,1.08);
 }
 main[data-sheet-mode=true][data-media-selected=true]:is([data-view=preview],[data-view=inspector],[data-view=posters]) .layout>.preview-sheet{display:flex!important;flex-direction:column}
+main[data-sheet-mode=true][data-utility-sidebar=true] .layout>.preview-sheet{display:flex!important;flex-direction:column}
 main[data-sheet-mode=true] .preview-sheet-chrome{display:block;flex-shrink:0;position:relative;background:#080808;z-index:1}
 .preview-sheet-grip{height:25px;display:grid;place-items:center;touch-action:none;cursor:grab;user-select:none}
 .preview-sheet-grip span{width:36px;height:4px;border-radius:4px;background:#555}
@@ -41,6 +42,15 @@ main[data-sheet-mode=true] .layout>:is(.center-column,.artwork-panel){transform-
 main[data-preview-sheet] .layout>:is(.center-column,.artwork-panel){transform:translate3d(0,-5px,0) scale(.955);border-radius:24px;filter:brightness(.72);overflow:hidden}
 main[data-preview-sheet=closing] .layout>:is(.center-column,.artwork-panel){transform:none;border-radius:0;filter:none}
 main[data-preview-sheet] :is(.mobile-dock,.desktop-rail,.workspace-titlebar){pointer-events:none}
+@media(min-width:1051px){
+ main[data-utility-sidebar=true] .layout{grid-template-columns:minmax(0,1fr) 0 minmax(260px,var(--right-width))!important}
+ main[data-utility-sidebar=true] .layout>:is(.welcome-panel,.settings-panel,.health-panel){grid-column:1!important}
+ main[data-utility-sidebar=true] .layout>.preview-sheet{display:block!important;grid-column:3;grid-row:1}
+}
+main[data-utility-sidebar=true][data-sheet-mode=true] .layout>.preview-sheet{display:flex!important}
+@media(min-width:761px){main.desktop-app[data-preview-sheet] .preview-sheet-backdrop{top:46px;height:calc(100% - 46px)}}
+.utility-sidebar .inspector-heading{display:flex;justify-content:space-between;align-items:center}
+main[data-sheet-mode=true] .utility-sidebar .inspector-heading .quiet-icon{display:none}
 @media(prefers-reduced-motion:reduce){
  main[data-sheet-mode=true] .layout>:is(.preview-sheet,.center-column,.artwork-panel),main[data-preview-sheet] .preview-sheet-backdrop{transition:none!important;animation:none!important}
 }

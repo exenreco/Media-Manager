@@ -241,18 +241,39 @@ fn App() -> Element {
     let mut search = use_signal(String::new);
     let mut downloading_posters = use_signal(|| false);
     let mut show_ordering = use_signal(|| false);
+    let mut show_api = use_signal(|| false);
+    let mut show_notifications = use_signal(|| false);
+    let mut show_downloads = use_signal(|| false);
+    let mut show_mobile_welcome = use_signal(|| cfg!(any(target_os = "android", target_os = "ios")));
+    let mut notification_history = use_signal(Vec::<notifications::Entry>::new);
+    use_context_provider(|| notification_history);
+    use_effect(move || {
+        let current = message();
+        if !current.trim().is_empty() { notifications::record(&mut notification_history.write(), current); }
+    });
+    #[cfg(not(any(target_os = "android", target_os = "ios", all(target_os = "macos", feature = "mac-app-store"))))]
+    use_effect(move || {
+        let current = (updater.status)();
+        if !current.trim().is_empty() { notifications::record(&mut notification_history.write(), current); }
+    });
     let mut left_width = use_signal(|| 340.0f64);
     let mut right_width = use_signal(|| 300.0f64);
     let mut active_panel = use_signal(|| "welcome");
     let workspace_open = use_memo(move || onboarding::requires_library(active_panel()));
     let (navigate, mut connection_notice) =
         onboarding::use_navigation(connection, active_panel, busy);
+    use_effect(move || {
+        let entry = match connection_notice() {
+            onboarding::Notice::Required(error) => Some(format!("Connection required: {error}")),
+            onboarding::Notice::Connected => Some("Library connected.".to_string()),
+            onboarding::Notice::MatchSelected(title) => Some(format!("{title} selected.")),
+            _ => None,
+        };
+        if let Some(entry) = entry { notifications::record(&mut notification_history.write(), entry); }
+    });
     let mut drag = use_signal(|| None::<PanelDrag>);
     let mut splash_visible = use_signal(|| {
-        cfg!(all(
-            feature = "desktop",
-            not(any(target_os = "android", target_os = "ios"))
-        ))
+        cfg!(any(feature = "desktop", target_os = "android", target_os = "ios"))
     });
     let mut startup_progress = use_signal(|| 10u8);
     let mut splash_artwork_ready = use_signal(|| false);
@@ -263,7 +284,6 @@ fn App() -> Element {
         if let Err(error) = mobile_storage::initialize_settings().await {
             message.set(format!("Could not open app settings: {error:#}"));
             persistence_ready.set(true);
-            return;
         }
         let saved = tokio::task::spawn_blocking(session::load).await;
         match saved {
@@ -288,7 +308,8 @@ fn App() -> Element {
         startup_progress.set(100);
         // Let the completed bar paint before switching to the dashboard.
         if splash_visible() {
-            tokio::time::sleep(std::time::Duration::from_millis(180)).await;
+            let hold = if cfg!(any(target_os = "android", target_os = "ios")) { 900 } else { 180 };
+            tokio::time::sleep(std::time::Duration::from_millis(hold)).await;
             if splash_visible() {
                 branding::finish_splash();
                 splash_visible.set(false);
@@ -578,7 +599,9 @@ fn App() -> Element {
     let pending_resume = resume.read().clone();
 
     if splash_visible() {
-        return rsx! { branding::Splash { progress: startup_progress(), onartworkready: move |_| splash_artwork_ready.set(true), oncontinue: move |_| {
+        return rsx! {
+            if cfg!(any(target_os = "android", target_os = "ios")) { MobileStorageBridge {} }
+            branding::Splash { progress: startup_progress(), onartworkready: move |_| splash_artwork_ready.set(true), oncontinue: move |_| {
             branding::finish_splash();
             splash_visible.set(false);
         } } };
@@ -610,10 +633,15 @@ fn App() -> Element {
     rsx! {
         style { "{workspace_styles()}" }
         {update_notice}
-        walkthrough::Walkthrough {tour, active:active_panel, ready:persistence_ready() && resume.read().is_none() && !busy()}
+        walkthrough::Walkthrough {tour, active:active_panel, ready:persistence_ready() && resume.read().is_none() && !busy() && !show_mobile_welcome()}
+        if show_mobile_welcome() {
+            menus::SheetDialog {id:"mobile-welcome-dialog",title:"Welcome",onclose:move |_|show_mobile_welcome.set(false),
+                onboarding::WelcomeIntro {}
+            }
+        }
         if cfg!(any(target_os = "android", target_os = "ios")) { MobileStorageBridge {} ads::NativeAdBridge {} }
         onboarding::ConnectionIsland {notice:connection_notice,active:active_panel,onlibrary:move |_|navigate.call("preview")}
-        main {inert:matches!(connection_notice(),onboarding::Notice::Required(_) | onboarding::Notice::MatchSelected(_)).then_some(""), "data-view":active_panel(), "data-media-selected":(matches!(active_panel(),"preview"|"inspector"|"posters") && if active_panel()=="posters" {selected_artwork().is_some()}else{selected().is_some_and(|index| plan.read().as_ref().is_some_and(|p| p.tasks.get(index).is_some()))}).to_string(), class: if cfg!(any(target_os = "android", target_os = "ios")) { "mobile-app" } else { "desktop-app" },
+        main {inert:matches!(connection_notice(),onboarding::Notice::Required(_) | onboarding::Notice::MatchSelected(_)).then_some(""), "data-view":active_panel(), "data-utility-sidebar":(show_api() || show_notifications()).to_string(), "data-media-selected":(matches!(active_panel(),"preview"|"inspector"|"posters") && if active_panel()=="posters" {selected_artwork().is_some()}else{selected().is_some_and(|index| plan.read().as_ref().is_some_and(|p| p.tasks.get(index).is_some()))}).to_string(), class: if cfg!(any(target_os = "android", target_os = "ios")) { "mobile-app" } else { "desktop-app" },
             onpointermove: move |e| {
                 if let Some(start) = drag() {
                     let delta = e.client_coordinates().x - start.x;
@@ -623,50 +651,14 @@ fn App() -> Element {
             },
             onpointerup: move |_| { if drag().is_some() { drag.set(None); } },
             onpointercancel: move |_| drag.set(None),
-            workspace::Titlebar {form,onwalkthrough:move |_|tour.set(Some(walkthrough::page_index(active_panel()))),disabled:busy() || confirming() || resume.read().is_some(),context:match active_panel(){"welcome"=>"Get Started","health"=>"Health","settings"=>"Settings","preview"|"inspector"|"posters"=>"Library",_=>"Details"}}
+            workspace::Titlebar {form,onapi:move |_|{show_notifications.set(false);show_api.set(true);},onnotifications:move |_|{show_api.set(false);show_notifications.set(true);},onwalkthrough:move |_|tour.set(Some(0)),disabled:busy() || confirming() || resume.read().is_some(),context:match active_panel(){"welcome"=>"Get Started","health"=>"Health","settings"=>"Settings","preview"|"inspector"|"posters"=>"Library",_=>"Details"}}
             if cfg!(not(any(target_os="android",target_os="ios"))) {workspace::ResizeEdges {}}
             workspace::Navigation {active:active_panel,onnavigate:move|target|navigate.call(target)}
             div { class: "layout", "data-active-panel": active_panel(), style: "--left-width:{left_width}px;--right-width:{right_width}px;",
                 section {class:"panel controls welcome-panel",id:"welcome-screen","aria-label":"Welcome and library connection",
                     div {class:"welcome-columns",
-                        onboarding::WelcomeIntro {}
+                        if !cfg!(any(target_os = "android", target_os = "ios")) { onboarding::WelcomeIntro {} }
                         div {class:"welcome-settings",
-                            div {class:"welcome-connection welcome-api",
-                                fieldset {disabled:busy() || confirming() || resume.read().is_some(),
-                        section { class: "settings-group api-group",
-                            h2 { "API settings" }
-                            if !form_value.movie {
-                            menus::ProviderPicker {form}
-                            div { class: "provider-settings",
-                            h3 { "Provider configuration" }
-                            if form_value.source == "tvmaze" { p { class: "hint", "TVMaze is ready to use. No API key required." } }
-                            if matches!(form_value.source.as_str(), "manual" | "batch" | "web") { p { class: "hint", "Configure titles, templates or a guide URL in Workspace." } }
-                            if form_value.source == "custom" {
-                                label { "API base URL" input { value: "{form_value.custom}", placeholder: "https://…",
-                                    oninput: move |e| {let mut f=form.write();f.custom=e.value();f.options.selected_id.clear();f.options.poster_override=None;f.options.season_overrides.clear();} } }
-                            }
-                            if form_value.source == "omdb" || form_value.source == "custom" {
-                                label { "API key" input { r#type: "password", value: "{form_value.key}", autocomplete: "off",
-                                    oninput: move |e| form.write().key = e.value() } }
-                            }
-                            }
-                        }
-                            else {
-                                menus::ProviderPicker {form}
-                                if form_value.source=="omdb" {label {"OMDb API key" input {r#type:"password",value:"{form_value.key}",oninput:move|e|form.write().key=e.value()}}}
-                                if form_value.source=="custom" {
-                                    label {"Movie API base URL" input {r#type:"url",value:"{form_value.custom}",placeholder:"https://provider.example/api",oninput:move|e|{let mut f=form.write();f.custom=e.value();f.options.selected_id.clear();f.options.poster_override=None;}}}
-                                    label {"Custom API key (optional)" input {r#type:"password",value:"{form_value.key}",autocomplete:"off",oninput:move|e|form.write().key=e.value()}}
-                                    p {class:"hint","Supports TMDB-compatible search/movie and movie/{{id}} responses. Image paths may be TMDB paths or full HTTPS poster URLs."}
-                                }
-                            }
-                            if !form_value.movie || matches!(form_value.source.as_str(),"tmdb"|"omdb") {
-                            label {if form_value.movie && form_value.source=="tmdb" {"TMDB API key"}else{"TMDB artwork API key (optional)"} input {r#type:"password",value:"{form_value.options.tmdb_key}",autocomplete:"off",oninput:move|e|form.write().options.tmdb_key=e.value()}}
-                            p {class:"hint",if form_value.movie && form_value.source=="tmdb" {"Matches movie titles, optional release year, and posters using your TMDB v3 API key."}else{"Adds verified TMDB artwork using the matched IMDb ID. Different season orders require an explicit poster choice."}}
-                            }
-                        }
-                                }
-                            }
                         div {class:"welcome-connection",
                             fieldset {disabled:busy() || confirming() || resume.read().is_some(),
                         section { class: "settings-group connect-group",
@@ -677,31 +669,24 @@ fn App() -> Element {
                                 oninput: move |e| connection.write().url = e.value() } }
                             label { "Bearer token" input { r#type: "password", value: "{connection_value.token}", autocomplete: "off",
                                 oninput: move |e| connection.write().token = e.value() } }
-                            p { class: "hint", "Choose a subfolder relative to the server's configured media root. Leave blank for the root." }
-                            label { "Subfolder (optional)" input { value: "{form_value.folder}", placeholder: "Example: Breaking Bad/Season 01", oninput:move|e|form.write().folder=e.value() } }
+                            workspace::SubfolderOption {form,remote:true}
                             library_tools::Pairing {connection,form,busy,message}
                         }
                         div {id:"connection-local-panel",class:"connection-tab-panel",role:"tabpanel","aria-labelledby":"connection-local-tab",hidden:connection_value.remote,
-                            if cfg!(any(target_os = "android", target_os = "ios")) {
-                                p { class: "hint", "Choose a media folder using the system picker. Only that folder is shared with Media Manager." }
-                                p { class: "hint", if connection_value.root.is_empty() { "No folder selected" } else { "Media folder selected" } }
-                            } else {
-                                label { "Media root" input { value: "{connection_value.root}", placeholder: "Select a folder or enter its absolute path",
-                                    oninput: move |e| connection.write().root = e.value() } }
-                            }
-                        label { "Subfolder (optional)" input { value: "{form_value.folder}", placeholder: "Example: Breaking Bad/Season 01",
-                            oninput: move |e| form.write().folder = e.value() } }
+                            workspace::FieldHelp {label:"Media root",input_id:"media-root",details:"The main folder containing your media library. On desktop, enter its absolute path or browse for a folder. On Android and iOS, use Browse folder to grant access through the system picker. Only the selected folder and its contents are accessible."}
+                            div {class:"media-root-row",
+                                input {id:"media-root",value:"{connection_value.root}",placeholder:"Select a folder or enter its absolute path",readonly:cfg!(any(target_os="android",target_os="ios")),oninput:move |e|connection.write().root=e.value()}
                         if !connection_value.remote {
                             if cfg!(any(target_os = "android", target_os = "ios")) {
                                 button { class: "secondary", "data-tour":"browse-folder", onclick: move |_| {
                                     #[cfg(any(target_os = "android", target_os = "ios"))]
                                     spawn(async move {
                                         match mobile_storage::pick().await {
-                                            Ok(root) => { connection.write().root = root; message.set("Media folder selected. Open Workspace to refresh the preview.".into()); }
+                                            Ok(root) => { connection.write().root = root; message.set("Media folder selected. Choose Manage Library to continue.".into()); }
                                             Err(error) => message.set(error.to_string()),
                                         }
                                     });
-                                }, "Choose media folder" }
+                                }, workspace::Icon {name:"folder"} "Browse folder" }
                             } else {
                                 button { class: "secondary", "data-tour":"browse-folder", onclick: move |_| {
                                     #[cfg(all(feature = "desktop", not(any(target_os = "android", target_os = "ios"))))]
@@ -716,12 +701,14 @@ fn App() -> Element {
                                             }
                                         });
                                     }
-                                }, "Browse folders" }
+                                }, workspace::Icon {name:"folder"} "Browse folder" }
                             }
                         }
+                            }
+                            workspace::SubfolderOption {form,remote:false}
                         }
                         }
-                                button {class:"primary welcome-continue",onclick:move|_|navigate.call("naming"),if busy(){"Checking…"}else{"Open workspace →"}}
+                                button {class:"primary welcome-continue",onclick:move|_|navigate.call("naming"),if busy(){"Checking…"}else{"Manage Library"}}
                                 p {class:"hint",role:"status","{message}"}
                             }
                             if cfg!(any(target_os = "android", target_os = "ios")) {ads::NativeAdSlot {placement:"welcome"}}
@@ -936,8 +923,50 @@ fn App() -> Element {
                         _ => (),
                     }
                 }
-                workspace::PreviewPanel {onclose:move |_|{selected.set(None);selected_artwork.set(None);if active_panel()=="inspector"{active_panel.set("preview");}},
-                    if active_panel()=="posters" {
+                workspace::PreviewPanel {onclose:move |_|{show_api.set(false);show_notifications.set(false);selected.set(None);selected_artwork.set(None);if active_panel()=="inspector"{active_panel.set("preview");}},
+                    if show_api() {
+                        div {class:"utility-sidebar",div {class:"inspector-heading",h2 {"API settings"} button {class:"quiet-icon",r#type:"button","aria-label":"Close API settings",onclick:move |_|workspace::close_preview(),workspace::Icon {name:"close"}}}
+                fieldset {disabled:busy() || confirming() || resume.read().is_some(),
+                        section { class: "settings-group api-group",
+                            if !form_value.movie {
+                            menus::ProviderPicker {form}
+                            div { class: "provider-settings",
+                            h3 { "Provider configuration" }
+                            if form_value.source == "tvmaze" { p { class: "hint", "TVMaze is ready to use. No API key required." } }
+                            if matches!(form_value.source.as_str(), "manual" | "batch" | "web") { p { class: "hint", "Configure titles, templates or a guide URL in Workspace." } }
+                            if form_value.source == "custom" {
+                                label { "API base URL" input { value: "{form_value.custom}", placeholder: "https://…",
+                                    oninput: move |e| {let mut f=form.write();f.custom=e.value();f.options.selected_id.clear();f.options.poster_override=None;f.options.season_overrides.clear();} } }
+                            }
+                            if form_value.source == "omdb" || form_value.source == "custom" {
+                                label { "API key" input { r#type: "password", value: "{form_value.key}", autocomplete: "off",
+                                    oninput: move |e| form.write().key = e.value() } }
+                            }
+                            }
+                        }
+                            else {
+                                menus::ProviderPicker {form}
+                                if form_value.source=="omdb" {label {"OMDb API key" input {r#type:"password",value:"{form_value.key}",oninput:move|e|form.write().key=e.value()}}}
+                                if form_value.source=="custom" {
+                                    label {"Movie API base URL" input {r#type:"url",value:"{form_value.custom}",placeholder:"https://provider.example/api",oninput:move|e|{let mut f=form.write();f.custom=e.value();f.options.selected_id.clear();f.options.poster_override=None;}}}
+                                    label {"Custom API key (optional)" input {r#type:"password",value:"{form_value.key}",autocomplete:"off",oninput:move|e|form.write().key=e.value()}}
+                                    p {class:"hint","Supports TMDB-compatible search/movie and movie/{{id}} responses. Image paths may be TMDB paths or full HTTPS poster URLs."}
+                                }
+                            }
+                            if !form_value.movie || matches!(form_value.source.as_str(),"tmdb"|"omdb") {
+                            label {if form_value.movie && form_value.source=="tmdb" {"TMDB API key"}else{"TMDB artwork API key (optional)"} input {r#type:"password",value:"{form_value.options.tmdb_key}",autocomplete:"off",oninput:move|e|form.write().options.tmdb_key=e.value()}}
+                            p {class:"hint",if form_value.movie && form_value.source=="tmdb" {"Matches movie titles, optional release year, and posters using your TMDB v3 API key."}else{"Adds verified TMDB artwork using the matched IMDb ID. Different season orders require an explicit poster choice."}}
+                            }
+                        }
+                }
+                        }
+                    } else if show_notifications() {
+                        div {class:"utility-sidebar",div {class:"inspector-heading",h2 {"Notifications"} button {class:"quiet-icon",r#type:"button","aria-label":"Close notifications",onclick:move |_|workspace::close_preview(),workspace::Icon {name:"close"}}}
+                button {class:"secondary notification-clear",r#type:"button","aria-label":"Clear notifications",title:"Clear notifications",disabled:notification_history.read().is_empty(),onclick:move |_|notification_history.write().clear(),workspace::Icon {name:"trash"} "Clear notifications"}
+                if notification_history.read().is_empty() {p {class:"hint","No notifications yet."}}
+                notifications::History {history:notification_history}
+                        }
+                    } else if active_panel()=="posters" {
                         poster::PosterInspector {selection:selected_artwork,inventory:artwork_inventory,plan,connection,busy,onclose:move |_|workspace::close_preview()}
                     } else {
                         workspace::Inspector {selected,plan,connection:snapshot.read().as_ref().map(|(_,c)|c.clone()).unwrap_or_else(||connection_value.clone()),disabled:browsing || changed || consumed() || confirming(),busy,message,onclose:move |_|workspace::close_preview()}
@@ -947,7 +976,9 @@ fn App() -> Element {
                     div {class:"artwork-content",
                     div {class:"preview-heading library-heading",
                         div {p {class:"eyebrow","YOUR WORKSPACE"} h2 {"Art work"}}
-                        workspace::LibraryTabs {active:active_panel}
+                        div {class:"library-heading-actions",workspace::LibraryTabs {active:active_panel}
+                            button {class:"artwork-download-icon",r#type:"button","aria-label":"Artwork download options",title:"Artwork download options",onclick:move |_|show_downloads.set(true),workspace::Icon {name:"download"}}
+                        }
                     }
                     fieldset { disabled: busy() || confirming() || resume.read().is_some(),
                         section { class: "poster-box", "aria-label": "Show and season posters",
@@ -967,7 +998,12 @@ fn App() -> Element {
                     }
 
                     }
-                    footer {class:"apply-bar artwork-download-bar",role:"toolbar","aria-label":"Artwork downloads",
+                    if downloading_posters(){workspace::PageSpinner {label:"Downloading posters…"}}
+
+                }
+            }
+            if show_downloads() { menus::SheetDialog {id:"artwork-download-dialog",title:"Download artwork",onclose:move |_|show_downloads.set(false),
+                    div {class:"artwork-download-options",
                         div {
                             strong {{format!("{} posters available to download",artwork_inventory.read().iter().filter(|p|p.local_path.is_none() && p.provider.is_some()).count())}}
                             p {class:"hint","Downloads missing show and season posters. Existing images are kept."}
@@ -993,10 +1029,7 @@ fn App() -> Element {
                             },if downloading_posters(){"Downloading posters…"}else{"Download all posters"}}
                         }
                     }
-                    if downloading_posters(){workspace::PageSpinner {label:"Downloading posters…"}}
-
-                }
-            }
+            }}
             if show_ordering() {library_tools::OrderingPopup {form,message,disabled:busy() || confirming(),onclose:move |_|show_ordering.set(false)}}
             if drag().is_some() {
                 div { class: "resize-capture", onpointerleave: move |_| drag.set(None) }
