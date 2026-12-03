@@ -175,6 +175,11 @@ pub async fn owned() -> bool {
 #[component]
 pub fn ProPanel() -> Element {
     let mut state = use_signal(StoreState::default);
+    let mut history = use_context::<Signal<Vec<crate::notifications::Entry>>>();
+    use_effect(move || {
+        let current = state().message;
+        if !current.trim().is_empty() { crate::notifications::record(&mut history.write(), current); }
+    });
     let mut busy = use_signal(|| true);
     let mut usage = use_signal(String::new);
     use_future(move || async move {

@@ -27,5 +27,27 @@ main[data-view=welcome] .layout>.center-column,main[data-view=welcome] .layout>.
 @media(prefers-reduced-motion:reduce){.connection-island,.connection-island *,.welcome-panel{animation:none!important;transition:none!important}}
 
 .welcome-settings{display:grid;gap:24px;min-width:0}.welcome-api .settings-group{margin-bottom:0}.welcome-api .provider-settings{margin-top:20px}
+.connection-field-heading{display:flex;align-items:center;gap:8px;margin-top:18px;margin-bottom:8px}
+.connection-field-heading label{margin:0}
+.controls .connection-info{display:grid;place-items:center;width:32px;height:32px;padding:6px;border:0;background:transparent;color:#aebfb5;flex-shrink:0}
+.connection-info svg{width:18px;height:18px}
+.connection-info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.connection-help[hidden]{display:none}
+.media-root-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:10px;min-width:0}
+.media-root-row>input{min-width:0;width:100%;margin:0}
+.controls .media-root-row>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:max-content;min-width:0;margin:0;white-space:nowrap;padding:10px 8px}
+.media-root-row>button svg{width:18px;height:18px;flex-shrink:0}
+.subfolder-toggle{margin-top:18px!important}
+/* Keep the last connection controls above the floating navigation when scrolled. */
+main.mobile-app .welcome-settings::after{content:"";display:block;height:calc(112px + max(env(safe-area-inset-bottom,0px),var(--native-safe-bottom,0px)));flex-shrink:0;pointer-events:none}
+main.mobile-app .welcome-connection{padding-bottom:32px}
+
+.welcome-steps{grid-template-columns:minmax(0,1fr)}
+.welcome-step{display:grid;grid-template-columns:22px 40px minmax(0,1fr);gap:12px;align-items:start}
+.welcome-step-number{line-height:40px;font-size:11px;white-space:nowrap}
+.welcome-step-copy{min-width:0}
+.welcome-step h3{margin:10px 0 7px;font-size:14px;line-height:20px}
+.welcome-step p{display:block;font-size:13px;line-height:1.65;max-width:none}
+.welcome-step-icon{width:40px;height:40px}
 
 .connection-island[data-state=match]{width:510px;padding:12px 16px 16px;border-radius:28px;border-color:#4a765b;box-shadow:0 0 20px #82d6a91a,0 15px 50px #000b;animation:island-warning .55s cubic-bezier(.18,1.22,.25,1) both}@media(max-width:760px){.connection-island[data-state=match]{padding:12px;border-radius:24px}}
