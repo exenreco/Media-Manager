@@ -1,24 +1,25 @@
-# iOS Native advanced advertising
+# iOS banner advertising
 
 Configured IDs:
 
 - App: `ca-app-pub-9696662815161119~9310033241`
-- Release native unit: `ca-app-pub-9696662815161119/9079018827`
-- Debug unit: `ca-app-pub-3940256099942544/3986624511` (Google test ads)
+- Release banner unit: `ca-app-pub-9696662815161119/5572970736`
+- Debug banner unit: `ca-app-pub-3940256099942544/2435281174` (Google test ads)
 
-The Rust settings panel places the native ad area directly below the TV Shows/Movies
-toggle on Android and iOS, with 24 CSS pixels before Connect your library.
+The shared Rust UI places banners above Connect your library on Get Started,
+above the Details heading, above YOUR WORKSPACE on Library and Artwork,
+and above YOUR LIBRARY on Health.
 On iOS, `manganis::ffi` registers the `MediaManagerAds` Swift package with
 Dioxus CLI 0.7.10. The plugin attaches a main-frame-only WebKit message handler
 to the app's existing WKWebView. It accepts geometry/privacy commands only
 from the app's `dioxus://index.html` document. It does not replace Dioxus's
 navigation delegate or pass Google ad assets through JavaScript.
 
-Swift renders an SDK NativeAdView containing attribution, supplied icon,
-headline, advertiser, body, MediaView and call-to-action. Google manages
-AdChoices, clicks and impressions. The overlay hides when the reserved area
-is clipped, a dialog is open, a native controller is presented, or the app is
-inactive. Ads are discarded after an hour and when the component detaches.
+Swift renders an SDK BannerView using inline adaptive sizing with a maximum
+height of 60 points. Google manages the creative, clicks and impressions.
+The overlay clips to the scrolling viewport and hides for dialogs, native
+controllers, backgrounding, paid ownership, and rewarded ad-free periods.
+The banner is released when the component detaches.
 Consent/no-fill failures collapse the ad area without blocking rename preview.
 
 The package pins Google Mobile Ads **13.11.0** and UMP **3.1.0**. Dioxus config

@@ -13,7 +13,7 @@
   const geometry = slot => {
     const r = slot.getBoundingClientRect();
     let eligible = !window.mediaManagerAdsSuppressed && !document.hidden && !slot.hidden && !document.querySelector('.overlay') && !document.querySelector('main[data-preview-sheet]') && !document.querySelector('.ordering-dialog[open]') && !document.querySelector('.mobile-dock.expanded') && !document.querySelector('.connection-island[data-state=warning]') && !document.querySelector('.connection-island[data-state=match]') &&
-      r.width >= 240 && r.height >= 379 && r.bottom > 0 && r.top < innerHeight;
+      r.width >= 240 && r.height >= 50 && r.bottom > 0 && r.top < innerHeight;
     // Keep the ad's full layout, but expose only its scroll-clipped viewport.
     const clip = {left:Math.max(0,r.left), top:Math.max(0,r.top), right:Math.min(innerWidth,r.right), bottom:Math.min(innerHeight,r.bottom)};
     for (let p = slot.parentElement; p; p = p.parentElement) {
@@ -26,6 +26,11 @@
       }
     }
     const dock = document.querySelector('.mobile-dock');
+    const tabs = document.querySelector('.welcome-connection .connection-tabs');
+    if (eligible && tabs && tabs.getClientRects().length) {
+      const bounds = tabs.getBoundingClientRect();
+      if (clip.right > bounds.left && clip.left < bounds.right && clip.bottom > bounds.top && clip.top < bounds.bottom) clip.top = Math.max(clip.top, bounds.bottom);
+    }
     if (eligible && dock && getComputedStyle(dock).display !== 'none') {
       const bounds=dock.getBoundingClientRect();
       if (clip.right>bounds.left && clip.left<bounds.right && clip.bottom>bounds.top && clip.top<bounds.bottom) clip.bottom=Math.min(clip.bottom,bounds.top);
@@ -39,10 +44,11 @@
     if (stopped) return;
     bridge = window.MediaManagerAds || window.webkit?.messageHandlers?.MediaManagerAds;
     const candidates = slots();
-    const height = Math.min(440, Math.max(380, innerHeight - 220));
-    candidates.forEach(item => { item.style.height = `${height}px`; });
+    const height = 60;
+    candidates.forEach(item => { if (item.style.height !== `${height}px`) item.style.height = `${height}px`; });
+    const measurements = new Map(candidates.map(item => [item, geometry(item)]));
     // A single native SDK view follows the visible placement; never duplicate an ad impression.
-    slot = candidates.find(item => geometry(item).visible) || candidates.find(item => geometry(item).eligible) || candidates[0];
+    slot = candidates.find(item => measurements.get(item).visible) || candidates.find(item => measurements.get(item).eligible) || candidates[0];
     if (!bridge || !slot) {
       waiting = true;
       if (++attempts >= 120) {
@@ -53,7 +59,7 @@
       frame = requestAnimationFrame(update); return;
     }
     if (waiting) { window.mediaManagerAdSetHidden(false); waiting = false; status('Waiting for an advertisementâ€¦'); }
-    const {r, eligible, visible, clip} = geometry(slot);
+    const {r, eligible, visible, clip} = measurements.get(slot);
     const message = JSON.stringify({type:'bounds', placement:slot.id, eligible, visible, x:r.x, y:r.y, width:r.width, height:r.height, clipX:clip.left, clipY:clip.top, clipWidth:Math.max(0,clip.right-clip.left), clipHeight:Math.max(0,clip.bottom-clip.top), viewportWidth:innerWidth});
     if (message !== previous) { bridge.postMessage(message); previous = message; }
     frame = requestAnimationFrame(update);

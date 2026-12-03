@@ -53,10 +53,10 @@ pub fn NativeAdBridge() -> Element {
 }
 
 #[component]
-pub fn NativeAdSlot(placement: &'static str) -> Element {
+pub fn BannerAdSlot(placement: &'static str) -> Element {
     rsx! {
-        div { class:"native-ad-container", style: "margin:16px 0 24px",
-            div { id: "native-ad-slot-{placement}", class: "native-ad-slot", style: "height:440px;min-width:240px;position:relative", "aria-label": "Advertisement" }
+        div { class:"native-ad-container banner-ad-container", style: "margin:0 0 24px",
+            div { id: "native-ad-slot-{placement}", class: "native-ad-slot", style: "height:60px;min-width:0;position:relative", "aria-label": "Banner advertisement" }
             p { class: "hint native-ad-status", role: "status", "Advertisement loads when this section is visible." }
             button { r#type: "button", class: "secondary ad-retry", hidden: true, "Retry ad" }
             button { r#type: "button", class: "secondary ad-privacy", hidden: true, "Ad privacy options" }

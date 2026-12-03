@@ -1,10 +1,10 @@
 # Android native advertising
 
-This integrates the **Native advanced** Android unit (not a banner unit):
+This integrates inline adaptive banner ads with a maximum height of 60 dp:
 
 - App ID: `ca-app-pub-9696662815161119~1695352827`
-- Release native unit: `ca-app-pub-9696662815161119/4253855527`
-- Debug native unit: `ca-app-pub-3940256099942544/2247696110` (Google test ads)
+- Release banner unit: `ca-app-pub-9696662815161119/1473768610`
+- Debug banner unit: `ca-app-pub-3940256099942544/9214589741` (Google test ads)
 
 `Dioxus.toml` registers this custom `MainActivity.kt` and manifest and adds
 Google Mobile Ads 25.5.0 and UMP 4.0.0 to the generated Gradle project.
@@ -24,8 +24,10 @@ Set `MEDIA_MANAGER_ANDROID_ICONS` to the absolute path of
 `assets/branding/icons/android` before building. The same Gradle init script
 registers these launcher resources; release CI sets the path automatically.
 
-The Rust settings panel places the mobile native ad slot directly below the
-TV Shows/Movies toggle, with 24 CSS pixels before Connect your library. An
+The shared Rust UI places banners above Connect your library on Get Started,
+above the Details heading, above YOUR WORKSPACE on Library and Artwork,
+and above YOUR LIBRARY on Health. A single SDK AdView follows the visible
+placement, resizing for the available width without stretching the creative. An
 origin-restricted AndroidX WebKit message listener accepts geometry and
 privacy commands only from the app's main `https://dioxus.index.html` frame.
 Google assets are rendered in Android `NativeAdView`, not HTML. The SDK owns
