@@ -87,8 +87,14 @@ fn MobilePairing(
     mut busy: Signal<bool>,
     mut message: Signal<String>,
 ) -> Element {
+    let mut show_info = use_signal(|| false);
     rsx! { section { class: "settings-group pairing-panel",
-        h2 { "Pair a desktop" }
+        div {class:"pairing-divider",span {"Or"}}
+        div {class:"connection-field-heading",
+            h2 { "Pair a desktop" }
+            button {r#type:"button",class:"connection-info","aria-label":"About pairing a desktop","aria-expanded":show_info().to_string(),"aria-controls":"desktop-pairing-help",onclick:move |_|show_info.toggle(),crate::workspace::Icon {name:"info"}}
+        }
+        p {id:"desktop-pairing-help",class:"hint",hidden:!show_info(), "Scan a QR from Media Manager on your desktop. Local pairing uses the same network; remote pairing uses its HTTPS server." }
         button { r#type: "button", class: "secondary", disabled: busy(), onclick: move |_| {
             busy.set(true); message.set("Point the camera at the desktop pairing QR.".into());
             spawn(async move {
@@ -104,7 +110,6 @@ fn MobilePairing(
                 busy.set(false);
             });
         }, "Scan desktop QR code" }
-        p { class: "hint", "Scan a QR from Media Manager on your desktop. Local pairing uses the same network; remote pairing uses its HTTPS server." }
     }}
 }
 
@@ -148,8 +153,8 @@ fn DesktopPairing(
             }
         }
     });
-    rsx! { section { class: "settings-group pairing-panel",
-        h2 { "Pair a mobile device" }
+    rsx! { details { class: "settings-group pairing-panel pairing-dropdown",
+        summary { "Pair a mobile device" }
         label { "Connection" select { value: mode(), onchange: move |e| { mode.set(e.value()); qr.set(String::new()); },
             option { value: "local", "Local network" }
             option { value: "remote", "Remote HTTPS server" }

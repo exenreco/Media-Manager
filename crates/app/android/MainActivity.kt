@@ -71,6 +71,7 @@ class MainActivity : WryActivity() {
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.BLACK))
         prepareEdgeToEdge(window)
         androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
@@ -80,6 +81,7 @@ class MainActivity : WryActivity() {
 
     override fun onWebViewCreate(webView: WebView) {
         super.onWebViewCreate(webView)
+        webView.setBackgroundColor(Color.BLACK)
         browser = webView
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(webView) { _, insets ->
             updateSafeArea(webView, insets)

@@ -90,7 +90,7 @@ pub fn WelcomeIntro() -> Element {
                 ("02","naming","Make it yours","Choose a naming style, episode ordering, and artwork in your workspace."),
                 ("03","library","Preview. Then rename.","Review the proposed changes first. Files are renamed only after you confirm."),
             ] {
-                div {class:"welcome-step",span {class:"welcome-step-icon",Icon {name:icon}} div {span {class:"welcome-step-number","{number}"} h3 {"{title}"} p {"{description}"}}}
+                div {class:"welcome-step",span {class:"welcome-step-number","{number}"} span {class:"welcome-step-icon",Icon {name:icon}} div {class:"welcome-step-copy",h3 {"{title}"} p {"{description}"}}}
             }
         }
     }}

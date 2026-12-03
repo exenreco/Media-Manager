@@ -52,6 +52,20 @@ test('shows an entirely visible slot, deduplicates unchanged geometry and cleans
   assert.equal(h.listeners.size, 0);
 });
 
+test('scrolling ads stay below sticky connection tabs and measure each slot once', () => {
+  const h = harness();
+  const query = h.document.querySelector;
+  h.document.querySelector = selector => selector === '.welcome-connection .connection-tabs'
+    ? {getClientRects:()=>[{}],getBoundingClientRect:()=>({left:0,right:400,top:0,bottom:60})}
+    : query(selector);
+  let reads = 0;
+  h.slot.getBoundingClientRect = () => { reads++; return h.rect; };
+  h.tick();
+  assert.equal(reads, 1);
+  assert.equal(h.messages.at(-1).clipY, 60);
+  assert.equal(h.messages.at(-1).visible, true);
+});
+
 test('three page placements share one native view and follow whichever page is visible', () => {
   const h = harness();
   const original = h.document.querySelectorAll;
