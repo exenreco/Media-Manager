@@ -2,6 +2,19 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {placeTour} = require('../src/walkthrough.js');
 
+test('tour follows toolbar order then groups navigation with page content', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.join(__dirname, '../src/walkthrough.rs'), 'utf8');
+  const definitions = source.slice(source.indexOf('const STEPS'), source.indexOf('fn marker'));
+  const steps = [...definitions.matchAll(/\(\s*"([^\"]+)",\s*"[^\"]+",\s*"([^\"]+)"/g)]
+    .map(match => ({page: match[1], heading: match[2]}));
+  assert.deepEqual(steps.slice(0, 4).map(step => step.heading),
+    ['Notifications', 'API settings', 'Help and walkthrough', 'Get Started']);
+  const pages = steps.map(step => step.page).filter((page, index, all) => index === 0 || page !== all[index - 1]);
+  assert.deepEqual(pages, ['welcome', 'naming', 'preview', 'posters', 'inspector', 'health', 'settings']);
+});
+
 test('phone, landscape, tablet and desktop cards stay within the viewport', () => {
   for (const [width,height] of [[320,568],[390,844],[844,390],[1024,1366],[1280,800]]) {
     for (const rect of [null,{left:0,top:0,bottom:40},{left:width-40,top:height-50,bottom:height-10}]) {

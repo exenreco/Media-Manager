@@ -4,6 +4,20 @@ use tv_manager_core::rename::RenamePlan;
 
 #[component]
 pub fn Icon(name: String) -> Element {
+    if name == "api" {
+        return rsx! { svg {width:"24",height:"24",view_box:"0 0 24 24",fill:"none",stroke:"currentColor",stroke_width:"1.5",stroke_linecap:"round",stroke_linejoin:"round","aria-hidden":"true",
+            path {d:"M3 4c0-1.5 3-2.5 7-2.5s7 1 7 2.5-3 2.5-7 2.5S3 5.5 3 4Zm0 0v5c0 1.5 3 2.5 7 2.5 M3 9v5c0 1.5 3 2.5 7 2.5 M3 14v5c0 1.5 3 2.5 7 2.5 M7 9h1 M7 14h1"}
+            rect {x:"8",y:"11",width:"15.25",height:"11.5",rx:"2",fill:"#101010"}
+            text {x:"15.6",y:"19.5",text_anchor:"middle",fill:"currentColor",stroke:"none",font_family:"Arial, sans-serif",font_size:"8",font_weight:"700", "API"}
+        }};
+    }
+    if name == "download" {
+        return rsx! { svg {width:"24",height:"24",view_box:"0 0 24 24",fill:"none",stroke:"currentColor",stroke_width:"1.6",stroke_linecap:"round",stroke_linejoin:"round","aria-hidden":"true",
+            path {d:"M11 21H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6 M3 17l5-5 4 4 3-3 M7 7h.01"}
+            circle {cx:"17",cy:"17",r:"6",fill:"#101010",stroke_width:"1.2"}
+            path {d:"M17 13v8 M13.5 17.5 17 21l3.5-3.5",stroke_width:"2"}
+        }};
+    }
     let path = match name.as_str() {
         "welcome" => "m3 11 9-8 9 8 M5 10v11h5v-7h4v7h5V10",
         "check" => "m5 12 4 4L19 6",
@@ -14,8 +28,11 @@ pub fn Icon(name: String) -> Element {
         "profiles" => "M5 3h14v18l-7-4-7 4V3Z",
         "posters" => "M3 3h18v18H3z M3 16l5-5 4 4 3-3 6 6 M16 7h.01",
         "devices" => "M2 3h14v12H2z M6 19h6 M9 15v4 M18 9h4v12h-4V9Z",
-        "api" => "m8 6-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18",
-        "settings" => "M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3Z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
+        "api" => "M3 5c0-2 3-3 7-3s7 1 7 3-3 3-7 3-7-1-7-3Zm0 0v5c0 2 3 3 7 3h1 M3 10v5c0 2 3 3 7 3h1 M3 15v3c0 2 3 3 7 3h1 M7 10h1 M7 15h1 M14 11h8v10h-8a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Z M14 18l1-4 1 4 M14.4 17h1.2 M17.5 18v-4h1c1 0 1 2 0 2h-1 M21 14v4",
+        "bell" => "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4",
+        "download" => "M13 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7 M7 8h.01 M3 17l5-5 3 3 3-3 2 2 M23 18a5 5 0 1 1-10 0 5 5 0 0 1 10 0 M18 15v6 M15.8 18.8 18 21l2.2-2.2",
+        "trash" => "M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6",
+        "settings" => "M10 2h4l.6 2.4 2 .8 2.1-1.3 2.4 2.4-1.3 2.1.8 2L23 11v2l-2.4.6-.8 2 1.3 2.1-2.4 2.4-2.1-1.3-2 .8L14 22h-4l-.6-2.4-2-.8-2.1 1.3-2.4-2.4 1.3-2.1-.8-2L1 13v-2l2.4-.6.8-2-1.3-2.1 2.4-2.4 2.1 1.3 2-.8L10 2Z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
         "health" => "M3 12h4l3-8 4 16 3-8h4",
         "search" => "M21 21l-6-6 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0",
         "close" => "m6 6 12 12 M6 18 18 6",
@@ -26,9 +43,47 @@ pub fn Icon(name: String) -> Element {
         "minimize" => "M5 12h14",
         "maximize" => "M5 5h14v14H5z",
         "help" => "M9 8a3 3 0 1 1 5 2c-2 1-2 2-2 3 M12 17h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
+        "info" => "M12 11v6 M12 7h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
         _ => "M12 3v18 M3 12h18",
     };
     rsx! { svg { width:"20",height:"20",view_box:"0 0 24 24",fill:"none",stroke:"currentColor",stroke_width:"1.6",stroke_linecap:"round",stroke_linejoin:"round","aria-hidden":"true", path {d:path} } }
+}
+
+#[component]
+pub fn FieldHelp(label: String, input_id: String, details: String) -> Element {
+    let mut open = use_signal(|| false);
+    let help_id = format!("{input_id}-help");
+    rsx! {
+        div {class:"connection-field-heading",
+            label {r#for:input_id,"{label}"}
+            button {class:"connection-info",r#type:"button","aria-label":format!("About {label}"),"aria-expanded":open().to_string(),"aria-controls":help_id.clone(),onclick:move |_|open.toggle(),Icon {name:"info"}}
+        }
+        p {id:help_id,class:"hint connection-help",hidden:!open(),"{details}"}
+    }
+}
+
+#[component]
+pub fn SubfolderOption(mut form: Signal<crate::Form>, remote: bool) -> Element {
+    let mut enabled = use_signal(|| false);
+    let checked = enabled() || !form.read().folder.is_empty();
+    let id = if remote {
+        "remote-subfolder"
+    } else {
+        "local-subfolder"
+    };
+    rsx! {
+        label {class:"check subfolder-toggle",
+            input {r#type:"checkbox",checked,"aria-controls":id,"aria-expanded":checked.to_string(),onchange:move |event| {
+                enabled.set(event.checked());
+                if !event.checked() {form.write().folder.clear();}
+            }}
+            "Use a subfolder"
+        }
+        if checked {
+            FieldHelp {label:"Subfolder",input_id:id,details:"Enter a path inside the selected media root, such as Breaking Bad/Season 01. Leave it empty to use the entire root. Remote paths are relative to the server’s media root."}
+            input {id,value:form.read().folder.clone(),placeholder:"Example: Breaking Bad/Season 01",oninput:move |event|form.write().folder=event.value()}
+        }
+    }
 }
 
 #[component]
@@ -37,6 +92,8 @@ pub fn Titlebar(
     mut form: Signal<crate::Form>,
     disabled: bool,
     onwalkthrough: EventHandler<()>,
+    onapi: EventHandler<()>,
+    onnotifications: EventHandler<()>,
 ) -> Element {
     rsx! { header {class:if cfg!(target_os="macos") {"workspace-titlebar macos-titlebar"}else{"workspace-titlebar"},
         div {class:"titlebar-drag", onmousedown:move|_|drag_window(), ondoubleclick:move|_|window_action("maximize"),
@@ -52,6 +109,8 @@ pub fn Titlebar(
                 }
             }
         }
+        button {class:"walkthrough-replay",r#type:"button",title:"Notifications","aria-label":"Notifications",onclick:move |_|onnotifications.call(()),Icon {name:"bell"}}
+        button {class:"walkthrough-replay",r#type:"button",title:"API settings","aria-label":"API settings",onclick:move |_|onapi.call(()),Icon {name:"api"}}
         button {class:"walkthrough-replay",r#type:"button",title:"Replay walkthrough","aria-label":"Replay walkthrough",onclick:move |_|onwalkthrough.call(()),Icon {name:"help"}}
         if cfg!(not(any(target_os="android", target_os="ios", target_os="macos"))) {
           span {class:"titlebar-separator","aria-hidden":"true","|"}
@@ -229,13 +288,13 @@ pub fn PreviewPanel(onclose: EventHandler, children: Element) -> Element {
     });
     rsx! {
         button {class:"preview-sheet-backdrop",r#type:"button",tabindex:"-1","aria-label":"Close preview",onclick:move |_|close_preview()}
-        section {class:"panel controls right-panel preview-sheet sheet-surface",id:"media-inspector-sidebar",role:"region","aria-label":"Media and artwork preview",tabindex:"-1",
+        section {class:"panel controls right-panel preview-sheet sheet-surface",id:"media-inspector-sidebar",role:"region","aria-label":"Details sidebar",tabindex:"-1",
             div {class:"preview-sheet-chrome",
                 div {class:"preview-sheet-grip", "aria-label":"Drag down to close preview",
                     span {"aria-hidden":"true"}
                 }
                 div {class:"preview-sheet-toolbar",
-                    button {class:"preview-sheet-back",r#type:"button","aria-label":"Back to library",onclick:move |_|close_preview(),Icon {name:"back"}}
+                    button {class:"preview-sheet-back",r#type:"button","aria-label":"Back",onclick:move |_|close_preview(),Icon {name:"back"}}
                     button {class:"preview-sheet-close",r#type:"button","aria-label":"Close preview",onclick:move |_|close_preview(),Icon {name:"close"}}
                 }
             }

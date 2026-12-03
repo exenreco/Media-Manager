@@ -15,14 +15,11 @@ import android.widget.TextView
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.google.android.gms.ads.AdListener
-import com.google.android.gms.ads.AdLoader
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
-import com.google.android.gms.ads.nativead.MediaView
-import com.google.android.gms.ads.nativead.NativeAd
-import com.google.android.gms.ads.nativead.NativeAdOptions
-import com.google.android.gms.ads.nativead.NativeAdView
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
@@ -53,15 +50,14 @@ class MainActivity : WryActivity() {
         { positionAd(); if (!fullscreenSuppressed()) loadAd() }) }
     private fun fullscreenSuppressed(): Boolean = fullscreen.suppressed || billing.suppressesAds
     private var browser: WebView? = null
-    private var adView: NativeAdView? = null
+    private var adView: AdView? = null
+    private var bannerWidth = 0
     private var adClip: FrameLayout? = null
-    private var nativeAd: NativeAd? = null
     private var consent: ConsentInformation? = null
     private var bounds: JSONObject? = null
     private var loading = false
     private var consentInFlight = false
     private var initializing = false
-    private var loader: AdLoader? = null
     private var started = false
     private var foreground = false
     private var dead = false
@@ -71,6 +67,7 @@ class MainActivity : WryActivity() {
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.BLACK))
         prepareEdgeToEdge(window)
         androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
@@ -80,6 +77,7 @@ class MainActivity : WryActivity() {
 
     override fun onWebViewCreate(webView: WebView) {
         super.onWebViewCreate(webView)
+        webView.setBackgroundColor(Color.BLACK)
         browser = webView
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(webView) { _, insets ->
             updateSafeArea(webView, insets)
@@ -147,6 +145,7 @@ class MainActivity : WryActivity() {
                     updateSafeArea(webView)
                     bounds = data
                     positionAd()
+                    if (sdkReady && data.optBoolean("eligible")) loadAd()
                     if (!started && data.optBoolean("eligible") && foreground) {
                         started = true
                         requestConsent()
@@ -252,97 +251,47 @@ class MainActivity : WryActivity() {
     }
 
     private fun loadAd() {
-        if (dead || fullscreenSuppressed() || loading || nativeAd != null || consent?.canRequestAds() != true) return
+        if (dead || fullscreenSuppressed() || loading || adView != null || !sdkReady || consent?.canRequestAds() != true) return
+        val rect = bounds ?: return
+        val web = browser ?: return
+        val viewport = rect.optDouble("viewportWidth", 0.0)
+        if (!rect.optBoolean("eligible") || viewport <= 0 || !viewport.isFinite()) return
+        val width = (rect.optDouble("width", 0.0) * web.width / viewport / resources.displayMetrics.density).toInt()
+        if (width < 240 || width > 2000) return
         loading = true
-        report("Loading advertisement…")
-        val unit = if (BuildConfig.DEBUG) TEST_UNIT else RELEASE_UNIT
-        loader = AdLoader.Builder(this, unit)
-            .forNativeAd { ad ->
-                loading = false
-                if (dead || fullscreenSuppressed() || isFinishing || isDestroyed) { ad.destroy() }
-                else {
-                    discardAd()
-                    nativeAd = ad
-                    loadedAt = android.os.SystemClock.elapsedRealtime()
-                    timer.postDelayed(expireAd, 3_600_000)
-                    adView = makeAdView(ad)
-                    adClip = FrameLayout(this).apply { clipChildren = true; clipToPadding = true; addView(adView) }
-                    findViewById<FrameLayout>(android.R.id.content).addView(adClip)
-                    browser?.evaluateJavascript(
-                        "window.mediaManagerAdSetHidden?.(false)", null)
-                    report("")
-                    positionAd()
-                }
-            }
-            .withNativeAdOptions(NativeAdOptions.Builder()
-                .setAdChoicesPlacement(NativeAdOptions.ADCHOICES_TOP_RIGHT).build())
-            .withAdListener(object : AdListener() {
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    loading = false
-                    android.util.Log.w("MediaManagerAds", "Native ad failed: $error")
-                    collapse("Ad unavailable (code ${error.code}). You can retry.")
-                }
-            })
-            .build()
-        loader?.loadAd(AdRequest.Builder().build())
-    }
-
-    private fun makeAdView(ad: NativeAd): NativeAdView {
-        val view = NativeAdView(this)
+        bannerWidth = width
+        report("Loading banner…")
+        val view = AdView(this)
+        adView = view
         view.visibility = View.GONE
-        view.setBackgroundColor(Color.rgb(30, 43, 59))
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-        }
-        view.addView(column, FrameLayout.LayoutParams(-1, -1))
-        fun text(value: String?, height: Int, bold: Boolean = false): TextView {
-            return TextView(this).apply {
-                text = value.orEmpty()
-                setTextColor(Color.WHITE)
-                textSize = if (bold) 16f else 12f
-                maxLines = 2
-                if (bold) setTypeface(null, Typeface.BOLD)
-                column.addView(this, LinearLayout.LayoutParams(-1, dp(height)))
+        view.adUnitId = if (BuildConfig.DEBUG) TEST_UNIT else RELEASE_UNIT
+        view.setAdSize(AdSize.getInlineAdaptiveBannerAdSize(width, 60))
+        view.adListener = object : AdListener() {
+            override fun onAdLoaded() {
+                if (adView !== view || dead) return
+                loading = false
+                loadedAt = android.os.SystemClock.elapsedRealtime()
+                timer.removeCallbacks(expireAd)
+                timer.postDelayed(expireAd, 3_600_000)
+                browser?.evaluateJavascript("window.mediaManagerAdSetHidden?.(false)", null)
+                report("")
+                positionAd()
+            }
+            override fun onAdFailedToLoad(error: LoadAdError) {
+                if (adView !== view) return
+                discardAd()
+                android.util.Log.w("MediaManagerAds", "Banner failed: $error")
+                collapse("Banner unavailable (code ${error.code}). You can retry.")
             }
         }
-        text("Advertisement", 24).apply { textSize = 12f; setPadding(0, 0, dp(32), 0) }
-        val heading = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        column.addView(heading, LinearLayout.LayoutParams(-1, dp(52)))
-        val icon = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-        heading.addView(icon, LinearLayout.LayoutParams(dp(44), dp(44)))
-        if (ad.icon != null) icon.setImageDrawable(ad.icon?.drawable) else icon.visibility = View.GONE
-        val headline = TextView(this).apply {
-            text = ad.headline; textSize = 16f; setTextColor(Color.WHITE)
-            setTypeface(null, Typeface.BOLD); maxLines = 2; setPadding(dp(8), 0, dp(8), 0)
-        }
-        heading.addView(headline, LinearLayout.LayoutParams(0, -1, 1f))
-        val advertiser = text(ad.advertiser, 20)
-        if (ad.advertiser == null) advertiser.visibility = View.GONE
-        val body = text(ad.body, 36).apply { maxLines = 2 }
-        if (ad.body == null) body.visibility = View.GONE
-        val media = MediaView(this)
-        media.minimumHeight = dp(120)
-        column.addView(media, LinearLayout.LayoutParams(-1, 0, 1f))
-        media.mediaContent = ad.mediaContent
-        val action = Button(this).apply {
-            text = ad.callToAction
-            isAllCaps = false
-            if (ad.callToAction == null) visibility = View.GONE
-        }
-        column.addView(action, LinearLayout.LayoutParams(-1, dp(48)))
-        view.headlineView = headline
-        view.iconView = icon
-        view.advertiserView = advertiser
-        view.bodyView = body
-        view.mediaView = media
-        view.callToActionView = action
-        view.setNativeAd(ad)
-        return view
+        adClip = FrameLayout(this).apply { clipChildren = true; clipToPadding = true; addView(view) }
+        findViewById<FrameLayout>(android.R.id.content).addView(adClip)
+        view.loadAd(AdRequest.Builder().build())
     }
 
     private fun positionAd() {
         val view = adView ?: return
+        if (loading) { view.visibility = View.GONE; return }
         val rect = bounds
         val web = browser ?: return
         val expired = android.os.SystemClock.elapsedRealtime() - loadedAt >= 3_600_000
@@ -359,12 +308,13 @@ class MainActivity : WryActivity() {
             view.visibility = View.GONE; return
         }
         val (x, y, width, height) = values.map { it.roundToInt() }
-        if (width < dp(240) || height < dp(380)) {
+        if (width < dp(240) || height < dp(50)) {
             view.visibility = View.GONE; return
         }
-        val compact = height < dp(440)
-        view.advertiserView?.visibility = if (compact || nativeAd?.advertiser == null) View.GONE else View.VISIBLE
-        view.bodyView?.visibility = if (compact || nativeAd?.body == null) View.GONE else View.VISIBLE
+        val desiredWidth = (width / resources.displayMetrics.density).toInt()
+        if (kotlin.math.abs(desiredWidth - bannerWidth) > 1) {
+            discardAd(); loadAd(); return
+        }
         val parent = findViewById<FrameLayout>(android.R.id.content)
         val webOrigin = IntArray(2); val parentOrigin = IntArray(2)
         web.getLocationInWindow(webOrigin); parent.getLocationInWindow(parentOrigin)
@@ -377,10 +327,10 @@ class MainActivity : WryActivity() {
             leftMargin = webOrigin[0] - parentOrigin[0] + cx
             topMargin = webOrigin[1] - parentOrigin[1] + cy
         }
-        view.layoutParams = FrameLayout.LayoutParams(width, height).apply {
+        view.layoutParams = FrameLayout.LayoutParams(dp(bannerWidth), minOf(height, dp(60))).apply {
             leftMargin = x - cx; topMargin = y - cy
         }
-        view.visibility = View.VISIBLE
+        if (view.visibility != View.VISIBLE) { view.visibility = View.VISIBLE; view.resume() }
     }
 
     private fun report(message: String, retry: Boolean = false) {
@@ -399,7 +349,7 @@ class MainActivity : WryActivity() {
         adView?.let { (it.parent as? android.view.ViewGroup)?.removeView(it); it.destroy() }
         adClip?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }; adClip = null
         adView = null
-        nativeAd?.destroy(); nativeAd = null
+        loading = false; bannerWidth = 0
     }
 
     override fun onResume() {
@@ -409,7 +359,7 @@ class MainActivity : WryActivity() {
         }
     }
     override fun onPause() {
-        foreground = false; billing.pause(); mediaPreviews.pause(); adView?.visibility = View.GONE; super.onPause()
+        foreground = false; billing.pause(); mediaPreviews.pause(); adView?.pause(); adView?.visibility = View.GONE; super.onPause()
     }
     override fun onDestroy() {
         dead = true; billing.close(); fullscreen.close(); discardAd(); mediaPreviews.clear(); storage.close(); browser = null; super.onDestroy()
@@ -418,8 +368,8 @@ class MainActivity : WryActivity() {
 
     companion object {
         @Volatile private var sdkReady = false
-        private const val TEST_UNIT = "ca-app-pub-3940256099942544/2247696110"
-        private const val RELEASE_UNIT = "ca-app-pub-9696662815161119/4253855527"
+        private const val TEST_UNIT = "ca-app-pub-3940256099942544/9214589741"
+        private const val RELEASE_UNIT = "ca-app-pub-9696662815161119/1473768610"
     }
 }
 

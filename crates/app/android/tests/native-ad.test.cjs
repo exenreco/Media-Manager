@@ -52,6 +52,34 @@ test('shows an entirely visible slot, deduplicates unchanged geometry and cleans
   assert.equal(h.listeners.size, 0);
 });
 
+test('compact 60px banners are eligible on Android and iOS without the old native-card height', () => {
+  for (const ios of [false, true]) {
+    const h = harness({ios});
+    h.rect.height = 60; h.rect.bottom = h.rect.top + 60;
+    h.tick();
+    assert.equal(h.messages.at(-1).visible, true);
+    assert.equal(h.messages.at(-1).height, 60);
+    assert.equal(h.slot.style.height, '60px');
+    h.rect.height = 20; h.rect.bottom = h.rect.top + 20;
+    h.tick();
+    assert.equal(h.messages.at(-1).eligible, false);
+  }
+});
+
+test('scrolling ads stay below sticky connection tabs and measure each slot once', () => {
+  const h = harness();
+  const query = h.document.querySelector;
+  h.document.querySelector = selector => selector === '.welcome-connection .connection-tabs'
+    ? {getClientRects:()=>[{}],getBoundingClientRect:()=>({left:0,right:400,top:0,bottom:60})}
+    : query(selector);
+  let reads = 0;
+  h.slot.getBoundingClientRect = () => { reads++; return h.rect; };
+  h.tick();
+  assert.equal(reads, 1);
+  assert.equal(h.messages.at(-1).clipY, 60);
+  assert.equal(h.messages.at(-1).visible, true);
+});
+
 test('three page placements share one native view and follow whichever page is visible', () => {
   const h = harness();
   const original = h.document.querySelectorAll;
@@ -114,7 +142,7 @@ test('hides ads in a panel switched out of the single-column flow', () => {
 
 test('uses a compact slot on a short phone viewport', () => {
   const h = harness({viewportHeight:600});
-  assert.equal(h.slot.style.height,'380px');
+  assert.equal(h.slot.style.height,'60px');
 });
 test('failed requests expose status and retry only when the user asks', () => {
   const h = harness(); h.slot.hidden=true;

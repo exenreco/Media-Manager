@@ -1,10 +1,10 @@
 # Android native advertising
 
-This integrates the **Native advanced** Android unit (not a banner unit):
+This integrates inline adaptive banner ads with a maximum height of 60 dp:
 
 - App ID: `ca-app-pub-9696662815161119~1695352827`
-- Release native unit: `ca-app-pub-9696662815161119/4253855527`
-- Debug native unit: `ca-app-pub-3940256099942544/2247696110` (Google test ads)
+- Release banner unit: `ca-app-pub-9696662815161119/1473768610`
+- Debug banner unit: `ca-app-pub-3940256099942544/9214589741` (Google test ads)
 
 `Dioxus.toml` registers this custom `MainActivity.kt` and manifest and adds
 Google Mobile Ads 25.5.0 and UMP 4.0.0 to the generated Gradle project.
@@ -24,17 +24,18 @@ Set `MEDIA_MANAGER_ANDROID_ICONS` to the absolute path of
 `assets/branding/icons/android` before building. The same Gradle init script
 registers these launcher resources; release CI sets the path automatically.
 
-The Rust settings panel places the mobile native ad slot directly below the
-TV Shows/Movies toggle, with 24 CSS pixels before Connect your library. An
+The shared Rust UI places banners above Connect your library on Get Started,
+above the Details heading, above YOUR WORKSPACE on Library and Artwork,
+and above YOUR LIBRARY on Health. A single SDK AdView follows the visible
+placement, resizing for the available width without stretching the creative. An
 origin-restricted AndroidX WebKit message listener accepts geometry and
 privacy commands only from the app's main `https://dioxus.index.html` frame.
-Google assets are rendered in Android `NativeAdView`, not HTML. The SDK owns
-impressions and clicks. No custom click listeners are attached to ad assets.
-The layout includes attribution, headline, supplied icon, advertiser, body,
-MediaView and call-to-action; AdChoices is added by Google at top right.
+Google renders banner assets in Android `AdView`, not HTML. The SDK owns
+impressions, clicks, attribution, and automatic refresh when configured in AdMob.
+No custom click listeners are attached to ad assets.
 
-The native view is visible only when the whole reserved area fits inside the
-viewport and the scrolling settings panel and no app dialog is open. It hides
+The native view clips to the visible portion of its reserved area and stays
+behind the connection tabs and floating navigation. It hides for dialogs and
 on pause. An ad is discarded after one hour and on activity destruction.
 No automatic ad-request retry or refresh loop runs. Consent/ad failures collapse
 the slot and show an error status and a user-operated Retry ad button without
@@ -95,15 +96,13 @@ identifiers through DocumentsContract, and renames through the provider. It
 checks identities, sizes, timestamps and destination conflicts before mutations.
 No broad storage permission is requested. Device/provider validation is pending.
 
-The slot adapts between 380 and 440 CSS pixels. Eligible on-screen slots may
-load before they fit completely, but the native overlay stays hidden until the
-whole slot is visible. Compact layouts omit optional body/advertiser views and
-retain attribution, headline, media, CTA and AdChoices. Bridge readiness is
-retried briefly at mount. SDK failures are logged under MediaManagerAds.
+The slot reserves 60 CSS pixels for an inline adaptive banner. The native SDK
+uses the available width and a 60 dp maximum height. Bridge readiness is retried
+briefly at mount. SDK failures are logged under MediaManagerAds.
 
-Mobile ad slots follow the Details provider ID and the Artwork/Library search
-controls. One native SDK ad view follows the visible placement; placeholders do
-not duplicate the ad view or create extra requests when switching panels.
+Five mobile placements precede the page headings or connection panel. One SDK
+banner follows the visible placement. Width changes recreate the banner with
+the appropriate size instead of stretching an existing creative.
 
 
 ### Fullscreen ads
