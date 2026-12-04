@@ -1,5 +1,26 @@
 // swift-tools-version: 5.9
 import PackageDescription
+import Foundation
+
+// Older Xcode SDKs can still build the app; enable UIKit hinge APIs only when
+// the selected SDK actually supplies their public header.
+var hingeSettings: [SwiftSetting] = []
+#if os(macOS)
+let sdkQuery = Process()
+let sdkOutput = Pipe()
+sdkQuery.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
+sdkQuery.arguments = ["--sdk", "iphonesimulator", "--show-sdk-path"]
+sdkQuery.standardOutput = sdkOutput
+sdkQuery.standardError = Pipe()
+do {
+    try sdkQuery.run()
+    sdkQuery.waitUntilExit()
+    let path = String(data: sdkOutput.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    if sdkQuery.terminationStatus == 0 && FileManager.default.fileExists(atPath: path + "/System/Library/Frameworks/UIKit.framework/Headers/UIHingeInteraction.h") {
+        hingeSettings = [.define("MEDIA_MANAGER_HINGE_API")]
+    }
+} catch { hingeSettings = [] }
+#endif
 
 let package = Package(
     name: "MediaManagerAds",
@@ -15,6 +36,6 @@ let package = Package(
             "VLCKit",
             .product(name: "GoogleMobileAds", package: "swift-package-manager-google-mobile-ads"),
             .product(name: "GoogleUserMessagingPlatform", package: "swift-package-manager-google-user-messaging-platform")
-        ], linkerSettings: [.unsafeFlags(["-Xlinker", "-ObjC"])])
+        ], swiftSettings: hingeSettings, linkerSettings: [.unsafeFlags(["-Xlinker", "-ObjC"])])
     ]
 )

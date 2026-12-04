@@ -48,7 +48,9 @@ const CSS: &str = concat!(
     "\n",
     include_str!("menu-sheet.css"),
     "\n",
-    include_str!("walkthrough.css")
+    include_str!("walkthrough.css"),
+    "\n",
+    include_str!("foldable.css")
 );
 
 fn workspace_styles() -> std::borrow::Cow<'static, str> {
@@ -676,7 +678,7 @@ fn App() -> Element {
             div { class: "layout", "data-active-panel": active_panel(), style: "--left-width:{left_width}px;--right-width:{right_width}px;",
                 section {class:"panel controls welcome-panel",id:"welcome-screen","aria-label":"Welcome and library connection",
                     div {class:"welcome-columns",
-                        if !cfg!(any(target_os = "android", target_os = "ios")) { onboarding::WelcomeIntro {} }
+                        div {class:"welcome-inline-intro", onboarding::WelcomeIntro {}}
                         div {class:"welcome-settings",
                         if cfg!(any(target_os = "android", target_os = "ios")) {ads::BannerAdSlot {placement:"welcome"}}
                         div {class:"welcome-connection",

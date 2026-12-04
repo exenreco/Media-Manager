@@ -2,6 +2,10 @@ package dev.dioxus.main
 
 import android.graphics.Color
 import android.graphics.Typeface
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -64,6 +68,27 @@ class MainActivity : WryActivity() {
     private var loadedAt = 0L
     private val timer = Handler(Looper.getMainLooper())
     private val expireAd = Runnable { discardAd(); collapse() }
+    private val hingeManager by lazy { getSystemService(SENSOR_SERVICE) as SensorManager }
+    private val hingeSensor by lazy {
+        if (android.os.Build.VERSION.SDK_INT >= 30) hingeManager.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE) else null
+    }
+    private var hingeAngle = 180f
+    private var hingeListening = false
+    private val hingeListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            val value = event.values.firstOrNull() ?: return
+            if (!value.isFinite()) return
+            val angle = value.coerceIn(0f, 180f)
+            if (kotlin.math.abs(angle - hingeAngle) < .5f) return
+            hingeAngle = angle
+            publishFold()
+        }
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+    private fun publishFold() {
+        val state = JSONObject().put("available", hingeListening).put("angle", hingeAngle.toDouble())
+        browser?.evaluateJavascript("window.mediaManagerFoldState=$state;window.dispatchEvent(new CustomEvent('media-manager-fold',{detail:window.mediaManagerFoldState}));", null)
+    }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,6 +104,7 @@ class MainActivity : WryActivity() {
         super.onWebViewCreate(webView)
         webView.setBackgroundColor(Color.BLACK)
         browser = webView
+        publishFold()
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(webView) { _, insets ->
             updateSafeArea(webView, insets)
             insets // Do not consume: native overlays and child views need insets too.
@@ -125,7 +151,9 @@ class MainActivity : WryActivity() {
         WebViewCompat.addWebMessageListener(webView, "MediaManagerStorage",
             setOf("https://dioxus.index.html")) { _, message, origin, mainFrame, _ ->
             if (mainFrame && origin.scheme == "https" && origin.host == "dioxus.index.html") {
-                runCatching { JSONObject(message.data ?: "") }.getOrNull()?.let { storage.handle(it, webView) }
+                runCatching { JSONObject(message.data ?: "") }.getOrNull()?.let {
+                    if (it.optString("op") == "foldState") publishFold() else storage.handle(it, webView)
+                }
             }
         }
         WebViewCompat.addWebMessageListener(webView, "MediaManagerAds",
@@ -354,14 +382,19 @@ class MainActivity : WryActivity() {
 
     override fun onResume() {
         super.onResume(); foreground = true; billing.resume(); positionAd(); fullscreen.state(); fullscreen.load()
+        hingeListening = hingeSensor?.let { hingeManager.registerListener(hingeListener, it, SensorManager.SENSOR_DELAY_UI) } ?: false
+        publishFold()
         if (!started && bounds?.optBoolean("eligible") == true) {
             started = true; requestConsent()
         }
     }
     override fun onPause() {
+        if (hingeListening) hingeManager.unregisterListener(hingeListener)
+        hingeListening = false
         foreground = false; billing.pause(); mediaPreviews.pause(); adView?.pause(); adView?.visibility = View.GONE; super.onPause()
     }
     override fun onDestroy() {
+        if (hingeListening) hingeManager.unregisterListener(hingeListener)
         dead = true; billing.close(); fullscreen.close(); discardAd(); mediaPreviews.clear(); storage.close(); browser = null; super.onDestroy()
     }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()

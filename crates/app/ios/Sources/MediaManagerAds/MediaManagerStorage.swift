@@ -15,6 +15,7 @@ public final class MediaManagerStorage: NSObject, WKScriptMessageHandler, UIDocu
     private var pending: [String: Any]?
     private var previewURL: URL?
     private var previewRoot: URL?
+    private let foldable = FoldableObserver()
 
     public override init() { super.init() }
 
@@ -23,8 +24,10 @@ public final class MediaManagerStorage: NSObject, WKScriptMessageHandler, UIDocu
         let host = Unmanaged<UIViewController>.fromOpaque(pointer).takeUnretainedValue()
         controller = host; browser = findWebView(host.view)
         browser?.configuration.userContentController.add(self, name: "MediaManagerStorage")
+        if let browser { foldable.start(browser) }
     }
     @objc public func detachStorage() {
+        foldable.stop()
         browser?.configuration.userContentController.removeScriptMessageHandler(forName: "MediaManagerStorage")
         previewRoot?.stopAccessingSecurityScopedResource(); previewRoot = nil
         browser = nil; controller = nil
@@ -45,6 +48,7 @@ public final class MediaManagerStorage: NSObject, WKScriptMessageHandler, UIDocu
               url.scheme == "dioxus", url.host == "index.html",
               let text = message.body as? String, let bytes = text.data(using: .utf8),
               let command = (try? JSONSerialization.jsonObject(with: bytes)) as? [String: Any] else { return }
+        if command["op"] as? String == "foldState" { foldable.refresh(); return }
         if command["op"] as? String == "appDirectories" {
             do {
                 let state = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
