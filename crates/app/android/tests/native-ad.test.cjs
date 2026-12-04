@@ -66,6 +66,16 @@ test('compact 60px banners are eligible on Android and iOS without the old nativ
   }
 });
 
+test('native banners hide while the fold effect is active and return when flat', () => {
+  const h = harness();
+  h.document.documentElement = {dataset:{foldPartial:'true'}};
+  h.tick();
+  assert.equal(h.messages.at(-1).visible, false);
+  h.document.documentElement.dataset.foldPartial = 'false';
+  h.tick();
+  assert.equal(h.messages.at(-1).visible, true);
+});
+
 test('scrolling ads stay below sticky connection tabs and measure each slot once', () => {
   const h = harness();
   const query = h.document.querySelector;

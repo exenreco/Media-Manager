@@ -1,0 +1,15 @@
+main.mobile-app .welcome-inline-intro{display:none}
+/* This breakpoint deliberately survives the native-mobile navigation override. */
+@media(min-width:780px){
+ main.mobile-app .welcome-inline-intro{display:block;min-width:0}
+ main.mobile-app .welcome-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,60px);align-items:start}
+ main.mobile-app .welcome-settings{min-width:0;width:100%}
+ main.mobile-app .welcome-intro{padding-top:24px}
+}
+/* An overlay blurs only the right half; it never intercepts touch or keyboard input. */
+html[data-fold-partial=true] main.mobile-app::after{
+ content:"";position:fixed;inset:0 0 0 50%;z-index:20000;pointer-events:none;
+ -webkit-backdrop-filter:blur(var(--fold-blur,0px));backdrop-filter:blur(var(--fold-blur,0px));
+ transition:backdrop-filter 80ms linear,-webkit-backdrop-filter 80ms linear;
+}
+@media(prefers-reduced-motion:reduce){html[data-fold-partial=true] main.mobile-app::after{transition:none}}

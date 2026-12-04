@@ -605,7 +605,7 @@ dependencies = [
 
 [[package]]
 name = "cfg-if"
-version = "1.0.5"
+version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
@@ -1574,7 +1574,7 @@ dependencies = [
 
 [[package]]
 name = "dunce"
-version = "1.0.5"
+version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
@@ -5784,7 +5784,7 @@ dependencies = [
 
 [[package]]
 name = "tv-manager-app"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "anyhow",
  "ashpd",
@@ -5815,7 +5815,7 @@ dependencies = [
 
 [[package]]
 name = "tv-manager-core"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -5837,7 +5837,7 @@ dependencies = [
 
 [[package]]
 name = "tv-manager-server"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "anyhow",
  "axum",

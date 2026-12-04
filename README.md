@@ -45,7 +45,7 @@ profiles, and single-use QR pairing with a remote server. See
 
 ## Platform status and downloads
 
-Version **1.0.5** is the current source release. Platform packaging and device
+Version **1.0.6** is the current source release. Platform packaging and device
 limitations remain listed below; a stable version does not replace device testing.
 
 | Platform | Release artifact | Current limits |
@@ -65,9 +65,9 @@ iOS security-scoped folder selection for local previews, renaming, posters and
 playback. Both mobile integrations have compiled in native CI; device/provider
 validation is still pending. Mobile background jobs and notifications remain unfinished.
 
-Download [Media Manager 1.0.5](https://github.com/exenreco/Media-Manager/releases/tag/v1.0.5).
+Download [Media Manager 1.0.6](https://github.com/exenreco/Media-Manager/releases/tag/v1.0.6).
 
-Version 1.0.5 includes the Android preview and safe-area hotfixes, the redesigned connection and pairing panels, notification history, and banner advertising.
+Version 1.0.6 adds an expanded mobile Get Started layout and progressive hinge-driven blur on supported foldables. See [foldable support](docs/FOLDABLES.md) for hardware and SDK requirements.
 
 The beta release includes Windows setup, macOS PKG and Linux DEB installers
 alongside portable downloads and the managed Linux Flatpak. See [desktop installation](docs/INSTALLATION.md)
@@ -149,7 +149,7 @@ release AAB targeting API 36, retains native Rust symbols, and exports a matchin
 `native-debug-symbols.zip`. Sign privately with
 [scripts/sign_android_bundle.ps1](scripts/sign_android_bundle.ps1); never publish
 upload keys or passwords. See [Android release builds](docs/ANDROID_RELEASE.md).
-The 1.0.5 Android release uses version code 1000014. Pending approval, restore, refund/revocation and decline passed live emulator testing with the configured purchase service; see [Android billing validation](docs/ANDROID_BILLING.md).
+The 1.0.6 Android release uses version code 1000015. Pending approval, restore, refund/revocation and decline passed live emulator testing with the configured purchase service; see [Android billing validation](docs/ANDROID_BILLING.md).
 
 Android compatibility playback uses bundled LibVLC; iOS uses VLCKit. Desktop and
 paired compatibility conversion needs FFmpeg installed on the library host.

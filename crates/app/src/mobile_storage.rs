@@ -17,7 +17,11 @@ use crate::ads::{attach_storage, detach_storage, MediaManagerStorage};
 #[component]
 pub fn Bridge() -> Element {
     use_effect(|| {
+        let _ = document::eval(include_str!("foldable.js"));
         let _ = document::eval("const viewport = document.querySelector('meta[name=viewport]'); if (viewport) viewport.content = 'width=device-width, initial-scale=1, viewport-fit=cover';");
+    });
+    use_drop(|| {
+        let _ = document::eval("window.mediaManagerFoldCleanup?.();");
     });
     #[cfg(target_os = "ios")]
     let native = use_hook(|| {
