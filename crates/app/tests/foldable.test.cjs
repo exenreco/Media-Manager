@@ -2,10 +2,11 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {foldVisuals} = require('../src/foldable.js');
 
-test('closing the hinge increases blur and opening completely clears it', () => {
+test('only intermediate angles blur; both closed and fully open screens stay clear', () => {
   const angles = [0, 45, 90, 135, 180];
   const values = angles.map(angle => foldVisuals({available:true, angle}));
-  assert.deepEqual(values.map(value => value.blur), [18, 13.5, 9, 4.5, 0]);
+  assert.deepEqual(values.map(value => value.blur), [0, 13.5, 9, 4.5, 0]);
+  assert.equal(values[0].partial, false);
   assert.equal(values.at(-1).partial, false);
   assert.equal(foldVisuals({available:true, angle:179.9}).blur, 0);
 });
@@ -15,8 +16,19 @@ test('missing or invalid hardware data never blurs ordinary devices', () => {
     assert.equal(foldVisuals(state).blur, 0);
     assert.equal(foldVisuals(state).partial, false);
   }
-  assert.equal(foldVisuals({available:true,angle:-20}).blur, 18);
+  assert.equal(foldVisuals({available:true,angle:-20}).blur, 0);
   assert.equal(foldVisuals({available:true,angle:360}).blur, 0);
+});
+
+test('native closed/open posture clears a stale angle and partial posture can resume', () => {
+  const states = [
+    {available:true,angle:90,partial:true},
+    {available:true,angle:90,partial:false}, // handoff to the cover screen
+    {available:true,angle:90,partial:true},
+    {available:true,angle:180,partial:false},
+    {available:false,angle:90,partial:true},
+  ];
+  assert.deepEqual(states.map(state => foldVisuals(state).partial), [true,false,true,false,false]);
 });
 
 test('native hinge events coalesce per frame and teardown clears the visual state', () => {
@@ -44,6 +56,14 @@ test('native hinge events coalesce per frame and teardown clears the visual stat
   assert.equal(frames.size, 1);
   [...frames.values()][0]();
   assert.equal(styles.get('--fold-blur'), '4.5px');
+  listeners.get('media-manager-fold')({detail:{available:true,angle:135,partial:false}});
+  [...frames.values()].at(-1)();
+  assert.equal(root.dataset.foldPartial, 'false');
+  assert.equal(styles.get('--fold-blur'), '0px');
+  listeners.get('media-manager-fold')({detail:{available:true,angle:90,partial:true}});
+  [...frames.values()].at(-1)();
+  assert.equal(root.dataset.foldPartial, 'true');
+  assert.equal(styles.get('--fold-blur'), '9px');
   window.mediaManagerFoldCleanup();
   assert.equal(listeners.size, 0);
   assert.equal(styles.has('--fold-blur'), false);

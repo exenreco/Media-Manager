@@ -2,7 +2,10 @@
 function foldVisuals(state) {
   const available = state?.available === true && Number.isFinite(state.angle);
   const angle = available ? Math.max(0, Math.min(180, state.angle)) : 180;
-  const partial = available && angle < 179.5;
+  // iOS supplies an authoritative posture: its cover display can retain an
+  // intermediate angle while the hinge reports closed. Android supplies angles.
+  const partial = available && (typeof state.partial === 'boolean'
+    ? state.partial : angle > 0.5 && angle < 179.5);
   return { available, angle, partial, blur: partial ? Math.round((1 - angle / 180) * 1800) / 100 : 0 };
 }
 if (typeof module !== 'undefined') module.exports = {foldVisuals};

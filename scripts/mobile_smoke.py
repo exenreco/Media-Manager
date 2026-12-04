@@ -100,15 +100,19 @@ def ios(args, evidence):
         raise RuntimeError('Simulator platform metadata is incorrect; rerun iOS framework packaging')
     bundle = info['CFBundleIdentifier']
     run(['xcrun','simctl','install',device,args.app])
-    launched = run(['xcrun','simctl','launch',device,bundle])
+    launched = run(['xcrun','simctl','launch','--terminate-running-process',device,bundle])
     (evidence / 'launch.txt').write_text(launched, encoding='utf-8')
     match = re.search(r': (\d+)\s*$', launched)
     if not match:
         raise RuntimeError('Simulator did not return an app process ID')
-    time.sleep(10)
-    os.kill(int(match.group(1)), 0)
-    run(['xcrun','simctl','io',device,'screenshot',evidence / 'startup.png'])
-    return {'platform':'ios', 'package':bundle, 'process_running':True, 'environment':'simulator'}
+    # Include the splash-to-workspace transition; a single early process check
+    # missed a duplicate native bridge registration after the first render.
+    for _ in range(30):
+        time.sleep(1)
+        os.kill(int(match.group(1)), 0)
+    run(['xcrun','simctl','io',device,'screenshot',f'--display={args.display}',evidence / 'startup.png'])
+    return {'platform':'ios', 'package':bundle, 'process_running':True,
+            'observation_seconds':30, 'environment':'simulator'}
 
 
 def main():
@@ -116,6 +120,7 @@ def main():
     parser.add_argument('--platform', choices=['android','ios'], required=True)
     parser.add_argument('--app', type=Path, required=True)
     parser.add_argument('--device')
+    parser.add_argument('--display', default='internal', help='iOS screenshot display ID/name; select one explicitly on multi-display simulators')
     parser.add_argument('--package', help='Optional Android application ID; otherwise inferred using aapt')
     parser.add_argument('--evidence', type=Path, default=Path('target/mobile-validation'))
     args = parser.parse_args()

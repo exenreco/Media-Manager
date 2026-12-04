@@ -1,0 +1,13 @@
+/* Mobile pages and sheets scroll by touch. Do not paint overlay scrollbars over
+   controls, including native WebKit indicators for nested overflow containers. */
+body:has(main.mobile-app),
+body:has(main.mobile-app) *{
+ scrollbar-width:none!important;
+ scrollbar-gutter:auto!important;
+}
+body:has(main.mobile-app)::-webkit-scrollbar,
+body:has(main.mobile-app) *::-webkit-scrollbar{
+ display:none;
+ width:0;
+ height:0;
+}

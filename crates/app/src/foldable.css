@@ -1,4 +1,13 @@
 main.mobile-app .welcome-inline-intro{display:none}
+/* The Duo cover camera reserves a wide right safe area even in portrait.
+   Protect the titlebar at camera height without narrowing every page below it. */
+@media(orientation:portrait){
+ main.ios-app{padding-left:0;padding-right:0}
+ main.ios-app .workspace-titlebar{
+  padding-left:env(safe-area-inset-left,0px);
+  padding-right:env(safe-area-inset-right,0px);
+ }
+}
 /* This breakpoint deliberately survives the native-mobile navigation override. */
 @media(min-width:780px){
  main.mobile-app .welcome-inline-intro{display:block;min-width:0}

@@ -5,9 +5,15 @@ information on the left and connection settings on the right. Smaller windows
 retain the single-column connection view and welcome modal. Resizing does not
 remount the connection form or discard its values.
 
+In portrait on iOS, page content spans the available screen width. Horizontal
+camera safe-area insets apply to the titlebar rather than narrowing every page;
+normal page padding and the top/bottom safe areas remain in place.
+
 Native hinge data drives a separate visual effect: the right half of the web
-interface blurs progressively from 0 pixels when fully open to 18 pixels when
-closed. The overlay never intercepts input. Hinge events are coalesced per frame;
+interface blurs progressively while partially folded. Fully closed cover screens
+and fully open screens remain clear. iOS hinge status takes precedence over angle
+so a stale intermediate angle cannot blur the cover display after a handoff.
+The overlay never intercepts input. Hinge events are coalesced per frame;
 no angle is inferred from an accelerometer or window size. Native banner ads hide
 while this effect is active so they cannot appear above the blur overlay.
 

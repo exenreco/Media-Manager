@@ -50,7 +50,9 @@ const CSS: &str = concat!(
     "\n",
     include_str!("walkthrough.css"),
     "\n",
-    include_str!("foldable.css")
+    include_str!("foldable.css"),
+    "\n",
+    include_str!("mobile-scroll.css")
 );
 
 fn workspace_styles() -> std::borrow::Cow<'static, str> {
@@ -214,6 +216,16 @@ fn main() {
 
 #[component]
 fn App() -> Element {
+    // Keep native storage attached across the splash/workspace transition.
+    // WebKit rejects a second handler registered before the old scope drops.
+    rsx! {
+        MobileStorageBridge {}
+        WorkspaceApp {}
+    }
+}
+
+#[component]
+fn WorkspaceApp() -> Element {
     #[cfg(any(target_os = "macos", windows))]
     use_hook(desktop_pro::initialize);
     let mut resume = use_signal(|| None::<session::Session>);
@@ -621,7 +633,6 @@ fn App() -> Element {
 
     if splash_visible() {
         return rsx! {
-            if cfg!(any(target_os = "android", target_os = "ios")) { MobileStorageBridge {} }
             branding::Splash { progress: startup_progress(), onartworkready: move |_| splash_artwork_ready.set(true), oncontinue: move |_| {
             branding::finish_splash();
             splash_visible.set(false);
@@ -660,9 +671,9 @@ fn App() -> Element {
                 onboarding::WelcomeIntro {}
             }
         }
-        if cfg!(any(target_os = "android", target_os = "ios")) { MobileStorageBridge {} ads::NativeAdBridge {} }
+        if cfg!(any(target_os = "android", target_os = "ios")) { ads::NativeAdBridge {} }
         onboarding::ConnectionIsland {notice:connection_notice,active:active_panel,onlibrary:move |_|navigate.call("preview")}
-        main {inert:matches!(connection_notice(),onboarding::Notice::Required(_) | onboarding::Notice::MatchSelected(_)).then_some(""), "data-view":active_panel(), "data-utility-sidebar":(show_api() || show_notifications()).to_string(), "data-media-selected":(matches!(active_panel(),"preview"|"inspector"|"posters") && if active_panel()=="posters" {selected_artwork().is_some()}else{selected().is_some_and(|index| plan.read().as_ref().is_some_and(|p| p.tasks.get(index).is_some()))}).to_string(), class: if cfg!(any(target_os = "android", target_os = "ios")) { "mobile-app" } else { "desktop-app" },
+        main {inert:matches!(connection_notice(),onboarding::Notice::Required(_) | onboarding::Notice::MatchSelected(_)).then_some(""), "data-view":active_panel(), "data-utility-sidebar":(show_api() || show_notifications()).to_string(), "data-media-selected":(matches!(active_panel(),"preview"|"inspector"|"posters") && if active_panel()=="posters" {selected_artwork().is_some()}else{selected().is_some_and(|index| plan.read().as_ref().is_some_and(|p| p.tasks.get(index).is_some()))}).to_string(), class: if cfg!(target_os = "ios") { "mobile-app ios-app" } else if cfg!(target_os = "android") { "mobile-app" } else { "desktop-app" },
             onpointermove: move |e| {
                 if let Some(start) = drag() {
                     let delta = e.client_coordinates().x - start.x;
