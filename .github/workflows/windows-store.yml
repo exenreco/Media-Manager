@@ -1,0 +1,36 @@
+name: Microsoft Store package
+on:
+  push:
+    branches: ['codex/windows-store-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace --locked
+      - run: cargo build --release -p tv-manager-app -p tv-manager-server --locked
+      - run: python -m pip install Pillow
+      - name: Package with reserved Store identity
+        shell: pwsh
+        run: |
+          $sdk = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin" -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'x64/makeappx.exe') } | Sort-Object Name -Descending | Select-Object -First 1
+          if (!$sdk) { throw 'Windows SDK packaging tools are missing' }
+          $version = (Select-String '^version = "([^"]+)"' Cargo.toml).Matches.Groups[1].Value
+          python scripts/package_msix.py --version $version --sdk-bin "$($sdk.FullName)/x64"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: microsoft-store-package
+          path: |
+            dist/microsoft-store/*.msix
+            dist/microsoft-store/*.sha256
+            dist/microsoft-store/*.png
+          if-no-files-found: error

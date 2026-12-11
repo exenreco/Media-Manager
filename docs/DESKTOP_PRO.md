@@ -57,12 +57,13 @@ store-provided **$10.99** price. No purchase was made. A 1280×800 JPEG of the
 actual Settings panel was uploaded for product review after adding the Mac
 platform; Apple was processing that asset at the last check.
 
-The owner has no Microsoft Partner Center developer account or Media Manager
-Store listing yet. Those must be created by the owner, then the Windows app
-must receive its Store identity and a Durable add-on with in-app offer token
-`desktop_pro`. Configure the approved base price before publication. The current
-installer/portable build is not a published Microsoft Store package. Actual
-Windows purchase/restore and Store identity testing require that environment.
+Microsoft Partner Center now has the app **Media Manager: TV & Movies**
+(`9NJNC896L3G2`) and the lifetime Durable add-on **Media Manager Pro**
+(`9PJTL5F6ND3K`, offer token `desktop_pro`), priced at USD 10.99.
+The add-on metadata is complete but publication requires the parent app to be
+published and the owner's tax and payout information to be completed.
+Windows purchase/restore testing remains outstanding. See
+[Microsoft Store setup](MICROSOFT_STORE.md) for package identity and build details.
 
 Builds show store unavailability honestly when the product cannot be loaded;
 they do not fake ownership.

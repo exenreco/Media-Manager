@@ -11,6 +11,12 @@ const DOWNLOAD_ROOT: &str = "https://github.com/exenreco/Media-Manager/releases/
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
 const MAX_METADATA: u64 = 256 * 1024;
 const MAX_PACKAGE: u64 = 1024 * 1024 * 1024;
+fn store_managed() -> bool {
+    #[cfg(windows)]
+    return windows::ApplicationModel::Package::Current().is_ok();
+    #[cfg(not(windows))]
+    false
+}
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
@@ -110,6 +116,9 @@ pub fn use_updater() -> Updater {
         progress: use_signal(|| 0),
     };
     use_future(move || async move {
+        if store_managed() {
+            return;
+        }
         tokio::time::sleep(Duration::from_secs(20)).await;
         loop {
             if updater.preferences.peek().automatic && !*updater.working.peek() {
@@ -122,6 +131,9 @@ pub fn use_updater() -> Updater {
 }
 impl Updater {
     async fn check(&mut self) {
+        if store_managed() {
+            return;
+        }
         if *self.working.peek() {
             return;
         }
@@ -445,6 +457,14 @@ async fn open_installer(path: PathBuf, package: Package) -> Result<()> {
 }
 #[component]
 pub fn UpdatePanel(mut updater: Updater, blocked: bool) -> Element {
+    if store_managed() {
+        return rsx! {section {class:"settings-group update-settings",
+            h2 {"App updates"}
+            p {class:"hint","Installed version: {CURRENT}"}
+            p {"Updates are managed by Microsoft Store."}
+            p {class:"hint","Open Microsoft Store, select Library, then check for updates."}
+        }};
+    }
     let preferences = updater.preferences.read().clone();
     let working = (updater.working)();
     let available = updater.available.read().clone();

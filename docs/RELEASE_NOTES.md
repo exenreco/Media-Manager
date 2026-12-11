@@ -1,12 +1,9 @@
-# Media Manager 1.0.8
+# Media Manager 1.0.9
 
-- Fix an iOS startup crash caused by registering the native storage bridge again when leaving the splash screen.
-- Clear hinge blur on fully closed cover screens and fully open screens; use iOS hinge status to reject stale angle readings.
-- Let portrait iOS page content fill the cover screen while keeping camera-safe spacing around titlebar controls.
-- Reset retained WebView zoom and offsets when the viewport or fold posture changes. Keep Get Started's settings grid within the available width.
-- Hide mobile overlay scrollbars on pages, tables, and sheets while retaining scrolling. Desktop scrollbars are unchanged.
-- Extend iOS launch validation through the splash transition and support explicit screenshot display selection on foldable simulators.
+- Add a Microsoft Store MSIX packaging workflow using the reserved app identity.
+- Let Microsoft Store manage updates for packaged Windows installations; standalone installations keep the GitHub updater.
+- Document the Windows Store app and permanent Desktop Pro add-on, including publication and testing requirements.
 
-Local validation included a native iOS 27.2 simulator build, Duo open/partial/closed cycles, page-layout measurements, and Get Started/Settings checks. Physical-device fold behavior remains unverified. Platform compilation and packaging are checked by the release workflows.
+The preceding 1.0.8 Store package passed workspace tests, Windows SDK packaging, and Partner Center package validation and is in certification. This GitHub release does not change that submitted package. Pro metadata is configured, but Windows purchase/restore testing and tax/payout setup remain outstanding.
 
-Android version code: **1000017**. CI Android APK/AAB files are unsigned and require the existing private upload key before store distribution or stable-release promotion. iOS downloads are Simulator-only; App Store/TestFlight device builds are separate. macOS packages are ad-hoc signed without Developer ID notarization. Windows publisher signing depends on repository configuration.
+Android version code: **1000018**. CI Android APK/AAB files require signing with the existing upload key before stable promotion. iOS downloads are Simulator-only, not device IPAs. macOS packages are ad-hoc signed without Developer ID notarization. Windows publisher signing depends on repository configuration. The unsigned Microsoft Store MSIX is for Partner Center upload, not direct installation.
